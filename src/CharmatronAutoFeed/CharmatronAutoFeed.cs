@@ -1,8 +1,9 @@
+using System;
 using MelonLoader;
 using Il2Cpp;
 using UnityEngine;
 
-[assembly: MelonInfo(typeof(PvZMod.CharmatronAutoFeedMod), "CharmatronAutoFeedMetalObject", "1.0.6", "DeM3n")]
+[assembly: MelonInfo(typeof(PvZMod.CharmatronAutoFeedMod), "CharmatronAutoFeedMetalObject", "1.0.7", "DeM3n")]
 [assembly: MelonGame(null, null)]
 
 namespace PvZMod
@@ -11,17 +12,32 @@ namespace PvZMod
     {
         private float scanTimer = 0f;
         private float modCheckTimer = 0f;
-        private bool cachedHasMod19 = false;
+        private bool cachedHasStrongMod = false;
+        private PlantType resolvedHypnoType = PlantType.UltimateHypno;
 
         public override void OnInitializeMelon()
         {
-            LoggerInstance.Msg("Charmatron Auto Feed Mod v1.0.6 initialized.");
+            // Resolve PlantType by name at runtime to survive enum index shifts across game updates
+            if (Enum.TryParse<PlantType>("UltimateHypno", out var parsedType))
+            {
+                resolvedHypnoType = parsedType;
+            }
+
+            LoggerInstance.Msg($"Charmatron Auto Feed Mod v1.0.7 initialized (PlantType={resolvedHypnoType}).");
         }
 
-        private static bool CheckModifier19()
+        private bool CheckStrongModifier()
         {
             try
             {
+                // Prefer TravelMgr lookup by PlantType to avoid hardcoded UltiBuff index dependency
+                var travelMgr = TravelMgr.Instance;
+                if (travelMgr != null)
+                {
+                    return travelMgr.StrongUltiPlantBuffUnlock(resolvedHypnoType);
+                }
+
+                // Fallback to legacy UltiBuff index 19 if TravelMgr.Instance is unavailable
                 return Lawnf.TravelUltimate((UltiBuff)19);
             }
             catch
@@ -40,11 +56,11 @@ namespace PvZMod
             scanTimer += dt;
             modCheckTimer += dt;
 
-            // Cache Modifier 19 every 2.5s (only changes between rounds)
+            // Cache strong modifier every 2.5s (only changes between rounds)
             if (modCheckTimer >= 2.5f)
             {
                 modCheckTimer = 0f;
-                cachedHasMod19 = CheckModifier19();
+                cachedHasStrongMod = CheckStrongModifier();
             }
 
             // Throttle execution to 4 Hz (every 0.25s)
@@ -57,8 +73,8 @@ namespace PvZMod
             if (plantList == null || plantList.Count == 0)
                 return;
 
-            // Find first Charmatron needing charge
-            UltimateHypno targetHypno = null;
+            // Find first Charmatron (or subclass) needing charge using runtime IL2CPP type check
+            UltimateHypno? targetHypno = null;
 
             for (int i = 0; i < plantList.Count; i++)
             {
@@ -66,22 +82,19 @@ namespace PvZMod
                 if (plant == null || plant.dying || plant.waitingDestory)
                     continue;
 
-                if (plant.thePlantType == PlantType.UltimateHypno)
+                var hypno = plant.TryCast<UltimateHypno>();
+                if (hypno != null)
                 {
-                    var hypno = plant.TryCast<UltimateHypno>();
-                    if (hypno != null)
-                    {
-                        // Level cap: Lv3 with Mod 19, otherwise Lv2
-                        bool isFull = cachedHasMod19
-                            ? (hypno.mag3 != null && hypno.mag3.activeInHierarchy)
-                            : ((hypno.mag2 != null && hypno.mag2.activeInHierarchy) ||
-                               (hypno.mag3 != null && hypno.mag3.activeInHierarchy));
+                    // Level cap: Lv3 with strong modifier, otherwise Lv2
+                    bool isFull = cachedHasStrongMod
+                        ? (hypno.mag3 != null && hypno.mag3.activeInHierarchy)
+                        : ((hypno.mag2 != null && hypno.mag2.activeInHierarchy) ||
+                           (hypno.mag3 != null && hypno.mag3.activeInHierarchy));
 
-                        if (!isFull)
-                        {
-                            targetHypno = hypno;
-                            break;
-                        }
+                    if (!isFull)
+                    {
+                        targetHypno = hypno;
+                        break;
                     }
                 }
             }
@@ -102,22 +115,22 @@ namespace PvZMod
 
                 try
                 {
-                    // Feed via UseItem, fallback to AutoStorage
+                    // Feed via UseItem, fallback to AutoStorage using target's runtime PlantType
                     bool accepted = targetHypno.UseItem(bucket.theBucketType, bucket);
                     if (!accepted)
                     {
                         bucket.transform.position = targetHypno.transform.position;
-                        accepted = bucket.AutoStorage(PlantType.UltimateHypno);
+                        accepted = bucket.AutoStorage(targetHypno.thePlantType);
                     }
 
                     if (accepted)
                     {
-                        LoggerInstance.Msg($"[Charmatron] Consumed {bucket.theBucketType} (Mod19: {cachedHasMod19})");
+                        LoggerInstance.Msg($"[Charmatron] Consumed {bucket.theBucketType} (StrongMod: {cachedHasStrongMod})");
                         bucket.Die();
                         break;
                     }
                 }
-                catch (System.Exception ex)
+                catch (Exception ex)
                 {
                     LoggerInstance.Error($"Feed error: {ex.Message}");
                 }

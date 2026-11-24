@@ -59,9 +59,9 @@ if (plant.thePlantType == PlantType.UltimateHypno)
 
 | Code Identifier (Class / Enum) | Evolution Line Base | In-Game Identifier | Associated Modifier / Buff Effect |
 | :--- | :--- | :--- | :--- |
-| `UltimateChomper` | Chomper | Ultimate Chomper | [TBD] |
+| `UltimateChomper` | `SuperChomper` (Chewzilla) + Cherry Chomper | Cherrizilla *(Ultimate Chomper)* | **Dual Modifiers:**<br>• **Modifier 0 (`UltiBuff.0` - Weak Modifier):** Base potency and sustain/bite enhancement.<br>• **Modifier 1 (`UltiBuff.1` - Strong Modifier):** Advanced combat and survivability scaling.<br>• Core kit includes AoE melee biting (`BiteEvent`), explosive cherry projectiles (`AnimShoot` / `SuperShoot`), per-hit damage capping (`LimDamage`), cherry-explosion self-healing (`Recover`), and a 1-HP Undead safeguard (`chomperUndead`). |
 | `UltimateBigChomper` | Super Chomper | [TBD] | [TBD] |
-| `GarlicUltimateChomper` | Garlic + Chomper | [TBD] | [TBD] |
+| `GarlicUltimateChomper` | Garlic + `UltimateChomper` | Garlic Cherrizilla | **Inherited Modifiers:** Sub-species of `UltimateChomper` (inherits directly from `UltimateChomper` and overrides `AnimShoot()`). Automatically inherits **Modifier 0** and **Modifier 1** from the base Cherrizilla archetype. |
 
 ---
 
@@ -145,36 +145,36 @@ $$\text{Strong Modifier ID} = \text{PlantIndex} \times 2 + 1$$
 
 ### 3.2. Index Mapping Table for All 28 Ultimate Plants
 
-| Plant Index (`TravelUnlocks`) | Plant Name | Weak Modifier (`UltiBuff`) | Strong Modifier (`UltiBuff`) |
-| :---: | :--- | :---: | :---: |
-| 0 | `UltimateChomper` | 0 | 1 |
-| 1 | `UltimateGatling` | 2 | 3 |
-| 2 | `UltimateFume` | 4 | 5 |
-| 3 | `UltimateTorch` | 6 | 7 |
-| 4 | `UltimateStar` | 8 | 9 |
-| 5 | `UltimateGloom` | 10 | 11 |
-| 6 | `UltimateMelon` | 12 | 13 |
-| 7 | `UltimateCannon` | 14 | 15 |
-| 8 | `UltimateTallNut` | 16 | 17 |
-| **9** | **`UltimateHypno`** | **18** | **19** |
-| 10 | `UltimateBigGatling` | 20 | 21 |
-| 11 | `UltimateCabbage` | 22 | 23 |
-| 12 | `UltimatePumpkin` | 24 | 25 |
-| 13 | `UltimateSpring` | 26 | 27 |
-| 14 | `UltimateKelp` | 28 | 29 |
-| 15 | `UltimateCorn` | 30 | 31 |
-| 16 | `UltimateSpruce` | 32 | 33 |
-| 17 | `UltimateBigChomper` | 34 | 35 |
-| 18 | `UltimateExplodeCannon` | 36 | 37 |
-| 19 | `UltimateSunflower` | 38 | 39 |
-| 20 | `UltimateWinterMelon` | 40 | 41 |
-| 21 | `UltimateCattail` | 42 | 43 |
-| 22 | `UltimateSeaShroom` | 44 | 45 |
-| 23 | `UltimateJalapeno` | 46 | 47 |
-| 24 | `UltimateLanternSplit` | 48 | 49 |
-| 25 | `UltimateHelmetGatling` | 50 | 51 |
-| 26 | `UltimateHugeNut` | 52 | 53 |
-| 27 | `UltimateFurnace` | 54 | 55 |
+| Plant Index (`TravelUnlocks`) | Plant Name | Weak Modifier (`UltiBuff`) | Strong Modifier (`UltiBuff`) | Entity Anatomy & Signatures |
+| :---: | :--- | :---: | :---: | :--- |
+| **0** | **`UltimateChomper`** | **0** | **1** | [00-ultimate-chomper.md](ultimate-plants/00-ultimate-chomper.md) |
+| 1 | `UltimateGatling` | 2 | 3 | `[TBD]` |
+| 2 | `UltimateFume` | 4 | 5 | `[TBD]` |
+| 3 | `UltimateTorch` | 6 | 7 | `[TBD]` |
+| 4 | `UltimateStar` | 8 | 9 | `[TBD]` |
+| 5 | `UltimateGloom` | 10 | 11 | `[TBD]` |
+| 6 | `UltimateMelon` | 12 | 13 | `[TBD]` |
+| 7 | `UltimateCannon` | 14 | 15 | `[TBD]` |
+| 8 | `UltimateTallNut` | 16 | 17 | `[TBD]` |
+| **9** | **`UltimateHypno`** | **18** | **19** | [09-ultimate-hypno.md](ultimate-plants/09-ultimate-hypno.md) |
+| 10 | `UltimateBigGatling` | 20 | 21 | `[TBD]` |
+| 11 | `UltimateCabbage` | 22 | 23 | `[TBD]` |
+| 12 | `UltimatePumpkin` | 24 | 25 | `[TBD]` |
+| 13 | `UltimateSpring` | 26 | 27 | `[TBD]` |
+| 14 | `UltimateKelp` | 28 | 29 | `[TBD]` |
+| 15 | `UltimateCorn` | 30 | 31 | `[TBD]` |
+| 16 | `UltimateSpruce` | 32 | 33 | `[TBD]` |
+| 17 | `UltimateBigChomper` | 34 | 35 | `[TBD]` |
+| 18 | `UltimateExplodeCannon` | 36 | 37 | `[TBD]` |
+| 19 | `UltimateSunflower` | 38 | 39 | `[TBD]` |
+| 20 | `UltimateWinterMelon` | 40 | 41 | `[TBD]` |
+| 21 | `UltimateCattail` | 42 | 43 | `[TBD]` |
+| 22 | `UltimateSeaShroom` | 44 | 45 | `[TBD]` |
+| 23 | `UltimateJalapeno` | 46 | 47 | `[TBD]` |
+| 24 | `UltimateLanternSplit` | 48 | 49 | `[TBD]` |
+| 25 | `UltimateHelmetGatling` | 50 | 51 | `[TBD]` |
+| 26 | `UltimateHugeNut` | 52 | 53 | `[TBD]` |
+| 27 | `UltimateFurnace` | 54 | 55 | `[TBD]` |
 
 ### 3.3. Case Study: Charmatron (`UltimateHypno`) Modifiers
 * **Plant Index:** 9 (`TravelUnlocks.UltimateHypno`).
@@ -198,43 +198,12 @@ In PvZ Fusion, core Ultimate plants frequently have **Sub-Species (Sub-Ultimate 
 
 ---
 
-## 4. Entity Anatomy: `UltimateHypno` Case Study
+## 4. Entity Anatomy & Decompiled Class Signatures
 
-Below is the decompiled signature of the core members of `UltimateHypno`:
+Detailed per-plant class signatures (from `Assembly-CSharp.dll`), inheritance hierarchies, and internal mechanics breakdowns are organized individually under **`docs/ultimate-plants/`** (one file per Ultimate plant, indexed `00`–`27`):
 
-```csharp
-namespace Il2Cpp
-{
-    public class UltimateHypno : Shooter
-    {
-        // Child game objects representing physical magnet attachments
-        public GameObject mag1; // Level 1 magnet/bucket attachment
-        public GameObject mag2; // Level 2 magnet/bucket attachment
-        public GameObject mag3; // Level 3 magnet/bucket attachment (Modifier 19 exclusive)
-
-        // Item consumption entry point
-        public virtual bool UseItem(BucketType bucketType, Bucket bucket);
-
-        // Core execution routines
-        protected virtual Bullet Shoot1();
-        protected virtual void PlantShootUpdate();
-        protected virtual void AttributeEvent();
-    }
-}
-```
-
-### Full Charge Determination Logic:
-```csharp
-// Evaluate saturation state considering active modifiers
-bool isFull = cachedHasMod19
-    ? (hypno.mag3 != null && hypno.mag3.activeInHierarchy)
-    : ((hypno.mag2 != null && hypno.mag2.activeInHierarchy) ||
-       (hypno.mag3 != null && hypno.mag3.activeInHierarchy));
-
-if (!isFull)
-{
-    // Plant requires additional charging resources
-}
-```
+* **[Ultimate Plant Anatomy Directory](ultimate-plants/README.md)**
+  * [00. `UltimateChomper` (Cherrizilla)](ultimate-plants/00-ultimate-chomper.md)
+  * [09. `UltimateHypno` (Charmatron)](ultimate-plants/09-ultimate-hypno.md)
 
 Next: [Technical Documentation: Auxiliary Systems: Zombies, Buckets & Lawnf Utilities](04-other-entities.md)

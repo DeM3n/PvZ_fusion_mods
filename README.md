@@ -24,13 +24,16 @@ The documentation suite provides technical references for reverse engineering an
 3. **[03. Ultimate Plant Series & Modifier System](docs/03-ultimate-plants-and-modifiers.md)**
    * Complete reference catalog of the Ultimate plant series across all evolution trees.
    * Assembly code names mapped to in-game plant identities.
-   * Travel Mode modifier query system: `Lawnf.TravelUltimate((UltiBuff)id)`.
-   * Code anatomy of **Charmatron (`UltimateHypno`)**: charge states (`mag1`, `mag2`, `mag3`), item consumption (`UseItem`), and Modifier 19 handling.
+   * Travel Mode modifier query system: `Lawnf.TravelUltimate((UltiBuff)id)` and 28-plant index mapping table.
 
 4. **[04. Auxiliary Systems: Zombies, Buckets & Lawnf Utilities](docs/04-other-entities.md)**
    * Zombie hierarchy: `Zombie` class, `ZombieType` enumeration, health, and status effects.
    * Dropped metallic items: `Bucket` class, `BucketType`, `UseItem()`, and `AutoStorage()`.
    * Central static utility functions in `Lawnf`.
+
+5. **[05. Ultimate Plant Entity Anatomy (`docs/ultimate-plants/`)](docs/ultimate-plants/README.md)**
+   * Per-plant decompiled class signatures from `Assembly-CSharp.dll`, inheritance hierarchies, and internal mechanics breakdowns (indexed `00`–`27`).
+   * Documented plants: [Cherrizilla (`UltimateChomper`)](docs/ultimate-plants/00-ultimate-chomper.md), [Charmatron (`UltimateHypno`)](docs/ultimate-plants/09-ultimate-hypno.md).
 
 ---
 
