@@ -60,7 +60,7 @@ if (plant.thePlantType == PlantType.UltimateHypno)
 | Code Identifier (Class / Enum) | Evolution Line Base | In-Game Identifier | Associated Modifier / Buff Effect |
 | :--- | :--- | :--- | :--- |
 | `UltimateChomper` | `SuperChomper` (Chewzilla) + Cherry Chomper | Cherrizilla *(Ultimate Chomper)* | **Dual Modifiers:**<br>• **Modifier 0 (`UltiBuff.0` - Weak Modifier):** Base potency and sustain/bite enhancement.<br>• **Modifier 1 (`UltiBuff.1` - Strong Modifier):** Advanced combat and survivability scaling.<br>• Core kit includes AoE melee biting (`BiteEvent`), explosive cherry projectiles (`AnimShoot` / `SuperShoot`), per-hit damage capping (`LimDamage`), cherry-explosion self-healing (`Recover`), and a 1-HP Undead safeguard (`chomperUndead`). |
-| `UltimateBigChomper` | Super Chomper | [TBD] | [TBD] |
+| `UltimateBigChomper` | `BigChomper` (Giant Chomper) + Angler Chomper | Titan Angler Maw *(Tyrannoflora Lux)* | **Dual Modifiers:**<br>• **Modifier 34 (`UltiBuff.34` - Weak Modifier):** Base potency, devour, and Lumos/digestion enhancement.<br>• **Modifier 35 (`UltiBuff.35` - Strong Modifier):** Advanced devouring, lure, and combat scaling.<br>• Core kit includes multi-zombie/Gargantuar swallowing (`BigChomper.Chomp` / `CheckBoss`), post-swallow lane-pulling (`SwallowEvent`), Lumos aura state (`add`), reposition handling (`OnMove`), and crush-resistant `TakeDamage`. |
 | `GarlicUltimateChomper` | Garlic + `UltimateChomper` | Garlic Cherrizilla | **Inherited Modifiers:** Sub-species of `UltimateChomper` (inherits directly from `UltimateChomper` and overrides `AnimShoot()`). Automatically inherits **Modifier 0** and **Modifier 1** from the base Cherrizilla archetype. |
 
 ---
@@ -164,7 +164,7 @@ $$\text{Strong Modifier ID} = \text{PlantIndex} \times 2 + 1$$
 | 14 | `UltimateKelp` | 28 | 29 | `[TBD]` |
 | 15 | `UltimateCorn` | 30 | 31 | `[TBD]` |
 | 16 | `UltimateSpruce` | 32 | 33 | `[TBD]` |
-| 17 | `UltimateBigChomper` | 34 | 35 | `[TBD]` |
+| **17** | **`UltimateBigChomper`** | **34** | **35** | [17-ultimate-big-chomper.md](ultimate-plants/17-ultimate-big-chomper.md) |
 | 18 | `UltimateExplodeCannon` | 36 | 37 | `[TBD]` |
 | 19 | `UltimateSunflower` | 38 | 39 | `[TBD]` |
 | 20 | `UltimateWinterMelon` | 40 | 41 | `[TBD]` |
@@ -205,5 +205,6 @@ Detailed per-plant class signatures (from `Assembly-CSharp.dll`), inheritance hi
 * **[Ultimate Plant Anatomy Directory](ultimate-plants/README.md)**
   * [00. `UltimateChomper` (Cherrizilla)](ultimate-plants/00-ultimate-chomper.md)
   * [09. `UltimateHypno` (Charmatron)](ultimate-plants/09-ultimate-hypno.md)
+  * [17. `UltimateBigChomper` (Titan Angler Maw)](ultimate-plants/17-ultimate-big-chomper.md)
 
 Next: [Technical Documentation: Auxiliary Systems: Zombies, Buckets & Lawnf Utilities](04-other-entities.md)

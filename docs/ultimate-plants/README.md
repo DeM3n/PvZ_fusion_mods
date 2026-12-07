@@ -10,6 +10,7 @@ This directory contains per-plant low-level reverse-engineering references for t
 | :---: | :--- | :--- | :--- | :---: |
 | `00` | [00-ultimate-chomper.md](00-ultimate-chomper.md) | `UltimateChomper` | Cherrizilla | `0` (Weak) / `1` (Strong) |
 | `09` | [09-ultimate-hypno.md](09-ultimate-hypno.md) | `UltimateHypno` | Charmatron | `18` (Weak) / `19` (Strong) |
+| `17` | [17-ultimate-big-chomper.md](17-ultimate-big-chomper.md) | `UltimateBigChomper` | Titan Angler Maw | `34` (Weak) / `35` (Strong) |
 
 ---
 
