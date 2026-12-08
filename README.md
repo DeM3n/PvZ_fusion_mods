@@ -24,7 +24,7 @@ Reworks **Titan Angler Maw** *(Tyrannoflora Lux)* so it plays like a real 2-tile
 
 * **+4,000 Base Max HP:** Boosts its base health so it can survive on the frontline while digesting zombies.
 * **New Innate Passive — Devour AoE Heal & Shield *(No Modifier Required)*:**
-  * Every time Titan Angler Maw swallows a non-boss zombie, it heals all nearby plants in a **5×5 area around its 2-tile body** (6×5 tiles total), scaled off the swallowed zombie's HP (default **15%**).
+  * Every time Titan Angler Maw swallows a non-boss zombie, it heals all nearby plants in a **5×5 area around its 2-tile body** (6×5 tiles total), scaled off the swallowed zombie's HP (default **2%**).
   * **Cursed Cleansing Priority:** Healing always prioritizes cleansing **Cursed** status and restoring missing HP first.
   * **Overheal to Shield:** Any leftover healing beyond a plant's Max HP is converted into **Shield**, capped at **50% of that plant's Max HP**.
 * **2× Range Modifier Bug Fix:** Fixes the broken Odyssey/Travel range modifier so unlocking it properly doubles Titan Angler Maw's bite/devour range.
@@ -35,7 +35,7 @@ Reworks **Titan Angler Maw** *(Tyrannoflora Lux)* so it plays like a real 2-tile
 | :--- | :---: | :--- |
 | `BonusMaxHealth` | `4000` | Extra base Max HP added to Titan Angler Maw |
 | `DevourHealEnabled` | `true` | Enable/disable the devour AoE heal & shield passive |
-| `DevourHealScale` | `0.15` | % of swallowed zombie HP converted to AoE heal (`0.15` = 15%) |
+| `DevourHealScale` | `0.02` | % of swallowed zombie HP converted to AoE heal (`0.02` = 2%) |
 | `OverhealToShieldRatio` | `1.0` | Conversion rate from leftover healing to Shield (`1.0` = 100%) |
 | `DevourHealGridRadius` | `2` | Tile radius around its 2-tile body (`2` = 6×5 area) |
 | `RangeMultiplier` | `2.0` | Range multiplier when the range modifier is unlocked |

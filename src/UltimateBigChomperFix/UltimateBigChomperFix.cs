@@ -57,7 +57,7 @@ namespace PvZMod
             prefFullBoardLumosEnabled = prefsCategory.CreateEntry("FullBoardLumosEnabled", true, "Upgrade the 5x5 Lumos Level modifier to cover the entire board");
             prefLumosBuffSlot = prefsCategory.CreateEntry("LumosBuffSlot", "Any", "Which UltiBuff slot activates Full-Board Lumos: Weak (34), Strong (35), or Any");
             prefDevourHealEnabled = prefsCategory.CreateEntry("DevourHealEnabled", true, "Innate passive: heal plants in 5x5 area based on swallowed zombie HP, converting overheal into shield");
-            prefDevourHealScale = prefsCategory.CreateEntry("DevourHealScale", 0.15f, "Fraction of swallowed zombie HP converted to AoE heal (e.g. 0.15 = 15%)");
+            prefDevourHealScale = prefsCategory.CreateEntry("DevourHealScale", 0.02f, "Fraction of swallowed zombie HP converted to AoE heal (e.g. 0.02 = 2%)");
             prefOverhealToShieldRatio = prefsCategory.CreateEntry("OverhealToShieldRatio", 1.0f, "Conversion ratio from overheal HP to shield (e.g. 1.0 = 100%)");
             prefDevourHealGridRadius = prefsCategory.CreateEntry("DevourHealGridRadius", 2, "Tile radius around the 2-tile Titan footprint for devour AoE heal/shield (2 = 6x5 tiles)");
 
