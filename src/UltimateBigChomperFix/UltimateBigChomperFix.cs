@@ -1,11 +1,12 @@
 #nullable enable
 using System;
+using System.Collections.Generic;
 using HarmonyLib;
 using Il2Cpp;
 using MelonLoader;
 using UnityEngine;
 
-[assembly: MelonInfo(typeof(PvZMod.UltimateBigChomperFixMod), "UltimateBigChomperFix", "1.2.0", "DeM3n")]
+[assembly: MelonInfo(typeof(PvZMod.UltimateBigChomperFixMod), "UltimateBigChomperFix", "1.2.1", "DeM3n")]
 [assembly: MelonGame(null, null)]
 
 namespace PvZMod
@@ -18,6 +19,8 @@ namespace PvZMod
         private static bool cachedStrongMod = false;
         private static int ultimateBigChomperCallDepth = 0;
         private static int? capturedOriginalMaxHealth = null;
+        private static IntPtr trackedBoardPtr = IntPtr.Zero;
+        private static readonly Dictionary<(int col, int row), int> activeFullBoardLumosTiles = new();
 
         private static MelonPreferences_Category? prefsCategory;
         private static MelonPreferences_Entry<int>? prefBonusMaxHealth;
@@ -35,9 +38,9 @@ namespace PvZMod
         internal static float RangeMultiplier => prefRangeMultiplier?.Value ?? 2.0f;
         internal static bool FullBoardLumosEnabled => prefFullBoardLumosEnabled?.Value ?? true;
         internal static bool DevourHealEnabled => prefDevourHealEnabled?.Value ?? true;
-        internal static float DevourHealScale => prefDevourHealScale?.Value ?? 0.15f;
+        internal static float DevourHealScale => prefDevourHealScale?.Value ?? 0.02f;
         internal static float OverhealToShieldRatio => prefOverhealToShieldRatio?.Value ?? 1.0f;
-        internal static int DevourHealGridRadius => prefDevourHealGridRadius?.Value ?? 2; // 2 = 5x5 area
+        internal static int DevourHealGridRadius => prefDevourHealGridRadius?.Value ?? 2; // 2 = 5x5 around each tile (6x5 for 2-tile Titan)
         internal static bool InUltimateBigChomperContext => ultimateBigChomperCallDepth > 0;
 
         public override void OnInitializeMelon()
@@ -56,9 +59,24 @@ namespace PvZMod
             prefDevourHealEnabled = prefsCategory.CreateEntry("DevourHealEnabled", true, "Innate passive: heal plants in 5x5 area based on swallowed zombie HP, converting overheal into shield");
             prefDevourHealScale = prefsCategory.CreateEntry("DevourHealScale", 0.15f, "Fraction of swallowed zombie HP converted to AoE heal (e.g. 0.15 = 15%)");
             prefOverhealToShieldRatio = prefsCategory.CreateEntry("OverhealToShieldRatio", 1.0f, "Conversion ratio from overheal HP to shield (e.g. 1.0 = 100%)");
-            prefDevourHealGridRadius = prefsCategory.CreateEntry("DevourHealGridRadius", 2, "Tile radius for devour AoE heal/shield (2 = 5x5 tiles)");
+            prefDevourHealGridRadius = prefsCategory.CreateEntry("DevourHealGridRadius", 2, "Tile radius around the 2-tile Titan footprint for devour AoE heal/shield (2 = 6x5 tiles)");
 
-            LoggerInstance.Msg($"UltimateBigChomperFix v1.2.0 initialized (PlantType={resolvedType}, BonusHP=+{BonusMaxHealth}, RangeMult={RangeMultiplier}x, FullBoardLumos={FullBoardLumosEnabled}, DevourHealScale={DevourHealScale}).");
+            LoggerInstance.Msg($"UltimateBigChomperFix v1.2.1 initialized (PlantType={resolvedType}, BonusHP=+{BonusMaxHealth}, RangeMult={RangeMultiplier}x, FullBoardLumos={FullBoardLumosEnabled}, DevourHealScale={DevourHealScale}).");
+        }
+
+        public override void OnSceneWasLoaded(int buildIndex, string sceneName)
+        {
+            ultimateBigChomperCallDepth = 0;
+            activeFullBoardLumosTiles.Clear();
+            trackedBoardPtr = IntPtr.Zero;
+
+            // Ensure base health buff is applied even if PlantDataManager.Init ran before scene load
+            ApplyBaseHealthBuff();
+        }
+
+        internal static bool IsValidIl2CppObject(Il2CppInterop.Runtime.InteropTypes.Il2CppObjectBase? obj)
+        {
+            return !ReferenceEquals(obj, null) && obj.Pointer != IntPtr.Zero;
         }
 
         internal static void ApplyBaseHealthBuff()
@@ -88,17 +106,23 @@ namespace PvZMod
 
                 int targetMaxHealth = Math.Max(1, capturedOriginalMaxHealth.Value + bonus);
 
-                if (defaultData != null)
+                bool changed = false;
+                if (defaultData != null && defaultData.maxHealth != targetMaxHealth)
                 {
                     defaultData.maxHealth = targetMaxHealth;
+                    changed = true;
                 }
 
-                if (currentData != null && !ReferenceEquals(currentData, defaultData))
+                if (currentData != null && !ReferenceEquals(currentData, defaultData) && currentData.maxHealth != targetMaxHealth)
                 {
                     currentData.maxHealth = targetMaxHealth;
+                    changed = true;
                 }
 
-                MelonLogger.Msg($"[UltimateBigChomperFix] Base maxHealth set to {targetMaxHealth} (original {capturedOriginalMaxHealth.Value} + {bonus}).");
+                if (changed)
+                {
+                    MelonLogger.Msg($"[UltimateBigChomperFix] Base maxHealth set to {targetMaxHealth} (original {capturedOriginalMaxHealth.Value} + {bonus}).");
+                }
             }
             catch (Exception ex)
             {
@@ -118,7 +142,7 @@ namespace PvZMod
                     return;
 
                 var board = Board.Instance;
-                if (board == null || board.boardEntity == null)
+                if (!IsValidIl2CppObject(board) || !IsValidIl2CppObject(board.boardEntity))
                     return;
 
                 var plants = board.boardEntity.plantArray;
@@ -133,31 +157,38 @@ namespace PvZMod
                 int maxCol = centerCol + radius + 1;
                 int minRow = centerRow - radius;
                 int maxRow = centerRow + radius;
-                int chomperBonusShieldCap = Math.Max(0, chomper.thePlantMaxHealth / 3);
                 float shieldRatio = Math.Max(0f, OverhealToShieldRatio);
 
                 for (int i = 0; i < plants.Count; i++)
                 {
                     var plant = plants[i];
-                    if (plant == null || plant.dying || plant.waitingDestory)
+                    if (!IsValidIl2CppObject(plant) || plant.dying || plant.waitingDestory)
                         continue;
 
                     if (plant.thePlantColumn < minCol || plant.thePlantColumn > maxCol ||
                         plant.thePlantRow < minRow || plant.thePlantRow > maxRow)
                         continue;
 
-                    int missingHp = Math.Max(0, plant.thePlantMaxHealth - plant.thePlantHealth);
-                    int hpToHeal = Math.Min(healAmount, missingHp);
-                    int overflow = healAmount - hpToHeal;
+                    int hpBefore = plant.thePlantHealth;
+                    int curseBefore = plant.shootingCurse;
+                    int shieldBefore = plant.theShieldHealth;
 
-                    if (hpToHeal > 0)
-                    {
-                        plant.Recover(hpToHeal, DamageType.Normal, true, false);
-                    }
+                    // Always invoke Recover first so vanilla Cursed (shootingCurse) cleansing runs even at full HP
+                    bool showHealParticle = hpBefore < plant.thePlantMaxHealth || curseBefore > 0;
+                    plant.Recover(healAmount, DamageType.Normal, showHealParticle, false);
+
+                    // Do not convert to shield if the plant is still Cursed after Recover
+                    if (plant.shootingCurse > 0)
+                        continue;
+
+                    int hpRestored = Math.Max(0, plant.thePlantHealth - hpBefore);
+                    int curseReduced = Math.Max(0, curseBefore - plant.shootingCurse);
+                    int shieldAddedByRecover = Math.Max(0, plant.theShieldHealth - shieldBefore);
+                    int overflow = Math.Max(0, healAmount - hpRestored - curseReduced - shieldAddedByRecover);
 
                     if (overflow > 0 && shieldRatio > 0f)
                     {
-                        int shieldCap = plant.thePlantMaxHealth + chomperBonusShieldCap;
+                        int shieldCap = plant.thePlantMaxHealth / 2;
                         int shieldRoom = Math.Max(0, shieldCap - plant.theShieldHealth);
                         if (shieldRoom > 0)
                         {
@@ -180,6 +211,85 @@ namespace PvZMod
             {
                 MelonLogger.Error($"[UltimateBigChomperFix] Devour heal/shield error: {ex.Message}");
             }
+        }
+
+        internal static void SyncBoardTracking()
+        {
+            var board = Board.Instance;
+            IntPtr currentPtr = IsValidIl2CppObject(board) ? board.Pointer : IntPtr.Zero;
+            if (currentPtr != trackedBoardPtr)
+            {
+                trackedBoardPtr = currentPtr;
+                activeFullBoardLumosTiles.Clear();
+            }
+        }
+
+        internal static bool HasUltimateBigChomperAt(int col, int row)
+        {
+            try
+            {
+                var board = Board.Instance;
+                if (!IsValidIl2CppObject(board) || !IsValidIl2CppObject(board.boardEntity))
+                    return false;
+
+                var plants = board.boardEntity.plantArray;
+                if (plants == null)
+                    return false;
+
+                for (int i = 0; i < plants.Count; i++)
+                {
+                    var plant = plants[i];
+                    if (!IsValidIl2CppObject(plant))
+                        continue;
+
+                    if (plant.thePlantColumn == col && plant.thePlantRow == row &&
+                        plant.TryCast<UltimateBigChomper>() != null)
+                    {
+                        return true;
+                    }
+                }
+            }
+            catch
+            {
+            }
+            return false;
+        }
+
+        internal static bool ShouldExpandLightLevel(int boxX, int boxY, int level, int range)
+        {
+            if (!FullBoardLumosEnabled || range < 2)
+                return false;
+
+            SyncBoardTracking();
+            var key = (boxX, boxY);
+
+            if (level > 0)
+            {
+                if (!IsLumosModifierActive())
+                    return false;
+
+                if (InUltimateBigChomperContext || HasUltimateBigChomperAt(boxX, boxY))
+                {
+                    activeFullBoardLumosTiles.TryGetValue(key, out int count);
+                    activeFullBoardLumosTiles[key] = count + 1;
+                    return true;
+                }
+                return false;
+            }
+
+            if (level < 0)
+            {
+                if (activeFullBoardLumosTiles.TryGetValue(key, out int count) && count > 0)
+                {
+                    if (count <= 1)
+                        activeFullBoardLumosTiles.Remove(key);
+                    else
+                        activeFullBoardLumosTiles[key] = count - 1;
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         internal static void EnterContext() => ultimateBigChomperCallDepth++;
@@ -217,7 +327,7 @@ namespace PvZMod
             try
             {
                 var travelMgr = TravelMgr.Instance;
-                if (travelMgr != null)
+                if (IsValidIl2CppObject(travelMgr))
                 {
                     cachedWeakMod = travelMgr.WeakUltiPlantBuffUnlock(resolvedType);
                     cachedStrongMod = travelMgr.StrongUltiPlantBuffUnlock(resolvedType);
@@ -238,7 +348,7 @@ namespace PvZMod
         internal static int GetFullBoardRange()
         {
             var board = Board.Instance;
-            if (board != null)
+            if (IsValidIl2CppObject(board))
             {
                 int maxDim = Math.Max(board.columnNum, board.rowNum);
                 if (maxDim > 0)
@@ -263,8 +373,8 @@ namespace PvZMod
 
     /// <summary>
     /// Innate passive (no modifier required): when UltimateBigChomper devours a non-boss zombie,
-    /// heals plants in a 5x5 area scaled off the swallowed zombie's HP and converts overheal to shield
-    /// up to (plant.maxHealth + UltimateBigChomper.maxHealth / 3).
+    /// heals plants in a 6x5 area (5x5 around its 2-tile Titan footprint) scaled off the swallowed
+    /// zombie's HP and converts overheal to shield up to (plant.maxHealth / 2).
     /// </summary>
     [HarmonyPatch(typeof(UltimateBigChomper), nameof(UltimateBigChomper.Chomp))]
     internal static class UltimateBigChomperChompPassivePatch
@@ -273,29 +383,47 @@ namespace PvZMod
         private static void Prefix(UltimateBigChomper __instance, Zombie zombie, out long __state)
         {
             __state = 0;
-            if (__instance == null || zombie == null || !UltimateBigChomperFixMod.DevourHealEnabled)
-                return;
+            try
+            {
+                if (!UltimateBigChomperFixMod.DevourHealEnabled ||
+                    !UltimateBigChomperFixMod.IsValidIl2CppObject(__instance) ||
+                    !UltimateBigChomperFixMod.IsValidIl2CppObject(zombie))
+                    return;
 
-            // Only trigger devour heal for zombies that can actually be swallowed (exclude bosses)
-            if (__instance.CheckBoss(zombie))
-                return;
+                // Only trigger devour heal for zombies that can actually be swallowed (exclude bosses)
+                if (__instance.CheckBoss(zombie))
+                    return;
 
-            long hp = zombie.CurrentAllHealth;
-            if (hp <= 0)
-                hp = zombie.theHealth;
-            if (hp <= 0)
-                hp = zombie.theMaxHealth;
+                long hp = zombie.CurrentAllHealth;
+                if (hp <= 0)
+                    hp = zombie.theHealth;
+                if (hp <= 0)
+                    hp = zombie.theMaxHealth;
 
-            __state = hp;
+                __state = hp;
+            }
+            catch (Exception ex)
+            {
+                MelonLogger.Error($"[UltimateBigChomperFix] Chomp Prefix error: {ex.Message}");
+            }
         }
 
         [HarmonyPostfix]
         private static void Postfix(UltimateBigChomper __instance, long __state)
         {
-            if (__instance == null || __state <= 0 || !UltimateBigChomperFixMod.DevourHealEnabled)
-                return;
+            try
+            {
+                if (__state <= 0 ||
+                    !UltimateBigChomperFixMod.DevourHealEnabled ||
+                    !UltimateBigChomperFixMod.IsValidIl2CppObject(__instance))
+                    return;
 
-            UltimateBigChomperFixMod.ApplyDevourHealAndShield(__instance, __state);
+                UltimateBigChomperFixMod.ApplyDevourHealAndShield(__instance, __state);
+            }
+            catch (Exception ex)
+            {
+                MelonLogger.Error($"[UltimateBigChomperFix] Chomp Postfix error: {ex.Message}");
+            }
         }
     }
 
@@ -309,19 +437,27 @@ namespace PvZMod
         [HarmonyPostfix]
         private static void Postfix(BigChomper __instance, ref float __result)
         {
-            if (__instance == null || __instance.TryCast<UltimateBigChomper>() == null)
-                return;
-
-            if (UltimateBigChomperFixMod.IsRangeModifierActive())
+            try
             {
-                __result *= UltimateBigChomperFixMod.RangeMultiplier;
+                if (!UltimateBigChomperFixMod.IsValidIl2CppObject(__instance) ||
+                    __instance.TryCast<UltimateBigChomper>() == null)
+                    return;
+
+                if (UltimateBigChomperFixMod.IsRangeModifierActive())
+                {
+                    __result *= UltimateBigChomperFixMod.RangeMultiplier;
+                }
+            }
+            catch
+            {
             }
         }
     }
 
     /// <summary>
     /// Expands UltimateBigChomper's 5x5 Lumos Level aura (range >= 2) to cover the entire board.
-    /// Both +level (apply) and -level (move/death cleanup) calls receive the same full-board range.
+    /// Tracks active tiles so both +level (apply) and -level (move/death cleanup) calls match
+    /// without patching base Plant.Die/DieEventMustExecute/OnDestroy.
     /// </summary>
     [HarmonyPatch(typeof(CreatePlant), nameof(CreatePlant.AdjustLightLevel))]
     internal static class CreatePlantAdjustLightLevelPatch
@@ -329,22 +465,25 @@ namespace PvZMod
         [HarmonyPrefix]
         private static void Prefix(int boxX, int boxY, int level, ref int range)
         {
-            if (!UltimateBigChomperFixMod.InUltimateBigChomperContext || !UltimateBigChomperFixMod.FullBoardLumosEnabled)
-                return;
-
-            if (range >= 2 && UltimateBigChomperFixMod.IsLumosModifierActive())
+            try
             {
-                int fullBoardRange = UltimateBigChomperFixMod.GetFullBoardRange();
-                if (range < fullBoardRange)
+                if (UltimateBigChomperFixMod.ShouldExpandLightLevel(boxX, boxY, level, range))
                 {
-                    range = fullBoardRange;
+                    int fullBoardRange = UltimateBigChomperFixMod.GetFullBoardRange();
+                    if (range < fullBoardRange)
+                    {
+                        range = fullBoardRange;
+                    }
                 }
+            }
+            catch (Exception ex)
+            {
+                MelonLogger.Error($"[UltimateBigChomperFix] AdjustLightLevel Prefix error: {ex.Message}");
             }
         }
     }
 
-    // Track execution context across UltimateBigChomper's lifecycle & move/death hooks
-    // so only UltimateBigChomper's AdjustLightLevel calls are expanded to full-board.
+    // Track execution context on UltimateBigChomper's own methods using Prefix/Postfix (no Finalizer)
 
     [HarmonyPatch(typeof(UltimateBigChomper), nameof(UltimateBigChomper.Awake))]
     internal static class UltimateBigChomperAwakeContextPatch
@@ -352,8 +491,8 @@ namespace PvZMod
         [HarmonyPrefix]
         private static void Prefix() => UltimateBigChomperFixMod.EnterContext();
 
-        [HarmonyFinalizer]
-        private static void Finalizer() => UltimateBigChomperFixMod.ExitContext();
+        [HarmonyPostfix]
+        private static void Postfix() => UltimateBigChomperFixMod.ExitContext();
     }
 
     [HarmonyPatch(typeof(UltimateBigChomper), nameof(UltimateBigChomper.Update))]
@@ -362,8 +501,8 @@ namespace PvZMod
         [HarmonyPrefix]
         private static void Prefix() => UltimateBigChomperFixMod.EnterContext();
 
-        [HarmonyFinalizer]
-        private static void Finalizer() => UltimateBigChomperFixMod.ExitContext();
+        [HarmonyPostfix]
+        private static void Postfix() => UltimateBigChomperFixMod.ExitContext();
     }
 
     [HarmonyPatch(typeof(UltimateBigChomper), nameof(UltimateBigChomper.OnMove))]
@@ -372,64 +511,7 @@ namespace PvZMod
         [HarmonyPrefix]
         private static void Prefix() => UltimateBigChomperFixMod.EnterContext();
 
-        [HarmonyFinalizer]
-        private static void Finalizer() => UltimateBigChomperFixMod.ExitContext();
-    }
-
-    [HarmonyPatch(typeof(Plant), nameof(Plant.Die))]
-    internal static class PlantDieContextPatch
-    {
-        [HarmonyPrefix]
-        private static void Prefix(Plant __instance, out bool __state)
-        {
-            __state = __instance != null && __instance.TryCast<UltimateBigChomper>() != null;
-            if (__state)
-                UltimateBigChomperFixMod.EnterContext();
-        }
-
-        [HarmonyFinalizer]
-        private static void Finalizer(bool __state)
-        {
-            if (__state)
-                UltimateBigChomperFixMod.ExitContext();
-        }
-    }
-
-    [HarmonyPatch(typeof(Plant), nameof(Plant.DieEventMustExecute))]
-    internal static class PlantDieEventMustExecuteContextPatch
-    {
-        [HarmonyPrefix]
-        private static void Prefix(Plant __instance, out bool __state)
-        {
-            __state = __instance != null && __instance.TryCast<UltimateBigChomper>() != null;
-            if (__state)
-                UltimateBigChomperFixMod.EnterContext();
-        }
-
-        [HarmonyFinalizer]
-        private static void Finalizer(bool __state)
-        {
-            if (__state)
-                UltimateBigChomperFixMod.ExitContext();
-        }
-    }
-
-    [HarmonyPatch(typeof(Plant), nameof(Plant.OnDestroy))]
-    internal static class PlantOnDestroyContextPatch
-    {
-        [HarmonyPrefix]
-        private static void Prefix(Plant __instance, out bool __state)
-        {
-            __state = __instance != null && __instance.TryCast<UltimateBigChomper>() != null;
-            if (__state)
-                UltimateBigChomperFixMod.EnterContext();
-        }
-
-        [HarmonyFinalizer]
-        private static void Finalizer(bool __state)
-        {
-            if (__state)
-                UltimateBigChomperFixMod.ExitContext();
-        }
+        [HarmonyPostfix]
+        private static void Postfix() => UltimateBigChomperFixMod.ExitContext();
     }
 }
