@@ -1,0 +1,76 @@
+# Plants vs. Zombies Fusion - Modding Documentation (Developers)
+
+This directory contains technical reverse-engineering documentation, API references, and build instructions for **Plants vs. Zombies Fusion** built on **Unity Il2Cpp**.
+
+> Looking to download and use the mods? Return to the **[Player Guide](../README.md)**.
+
+---
+
+## Technical Documentation Suite
+
+The documentation suite provides technical references for reverse engineering and developing mods targeting the game using **MelonLoader** (.NET 6.0):
+
+1. **[01. Environment Setup & Reverse Engineering](01-getting-started.md)**
+   * Architectural analysis of the Unity Il2Cpp runtime.
+   * Restoring interop assemblies from `MelonLoader/Il2CppAssemblies/`.
+   * Inspecting internal classes and methods with DnSpy / ILSpy.
+   * Project configuration for .NET 6.0 Class Libraries.
+
+2. **[02. Game Architecture & Il2Cpp Interop](02-game-architecture.md)**
+   * Native C++ memory representation and managed proxy objects.
+   * Strict type casting conventions: `TryCast<T>()` versus managed `as`.
+   * Accessing match state via the `Board.Instance` singleton.
+   * Entity lifecycle validation (`dying`, `waitingDestory`).
+   * Framerate preservation via tick rate throttling (4 Hz) and attribute caching.
+
+3. **[03. Ultimate Plant Series & Modifier System](03-ultimate-plants-and-modifiers.md)**
+   * Complete reference catalog of the Ultimate plant series across all evolution trees.
+   * Assembly code names mapped to in-game plant identities.
+   * Travel Mode modifier query system: `Lawnf.TravelUltimate((UltiBuff)id)` and 28-plant index mapping table.
+
+4. **[04. Auxiliary Systems: Zombies, Buckets & Lawnf Utilities](04-other-entities.md)**
+   * Zombie hierarchy: `Zombie` class, `ZombieType` enumeration, health, and status effects.
+   * Dropped metallic items: `Bucket` class, `BucketType`, `UseItem()`, and `AutoStorage()`.
+   * Central static utility functions in `Lawnf`.
+
+5. **[05. Ultimate Plant Entity Anatomy (`docs/ultimate-plants/`)](ultimate-plants/README.md)**
+   * Per-plant decompiled class signatures from `Assembly-CSharp.dll`, inheritance hierarchies, and internal mechanics breakdowns (indexed `00`–`27`).
+   * Documented plants: [Cherrizilla (`UltimateChomper`)](ultimate-plants/00-ultimate-chomper.md), [Charmatron (`UltimateHypno`)](ultimate-plants/09-ultimate-hypno.md), [Titan Angler Maw (`UltimateBigChomper`)](ultimate-plants/17-ultimate-big-chomper.md).
+
+---
+
+## Mod Catalog (Technical)
+
+This repository is structured as a multi-project solution (`../PvZ_fusion_mods.sln`) to maintain independent mod modules:
+
+* **[Charmatron Auto Feed (`src/CharmatronAutoFeed`)](../src/CharmatronAutoFeed/CharmatronAutoFeed.cs):**
+  * *Version:* 1.0.7 (Author: DeM3n).
+  * *Description:* Automatically locates and feeds metallic items (e.g., buckets) to Charmatron (`UltimateHypno`) instances requiring charge.
+  * *Implementation:* Implements 4 Hz tick throttling, lifecycle null-checking, and Modifier 19 detection to dynamically enforce Level 2 versus Level 3 saturation limits.
+* **[UltimateBigChomper Fix (`src/UltimateBigChomperFix`)](../src/UltimateBigChomperFix/UltimateBigChomperFix.cs):**
+  * *Version:* 1.2.1 (Author: DeM3n).
+  * *Description:* Fixes the bugged 2× range modifier, upgrades the 5×5 Lumos modifier to full-board, adds `+4000` base `maxHealth`, and adds an innate AoE devour heal/Cursed-cleanse/shield passive.
+  * *Implementation:* Uses Harmony `Prefix`/`Postfix` hooks on `PlantDataManager.Init`, `UltimateBigChomper.Chomp`, `BigChomper.ChompRange`, and `CreatePlant.AdjustLightLevel`.
+
+---
+
+## Build Instructions
+
+### Method 1: Local Batch Script
+Run the automated build script from the repository root:
+```cmd
+build.bat
+```
+
+### Method 2: .NET CLI
+Compile the entire solution in Release configuration:
+```bash
+dotnet build PvZ_fusion_mods.sln -c Release
+```
+Compiled output assemblies are placed in `src/<ModName>/bin/Release/<ModName>.dll`.
+
+---
+
+## Contributing
+
+The catalog in [03-ultimate-plants-and-modifiers.md](03-ultimate-plants-and-modifiers.md) maintains `[TBD]` markers for unverified localized in-game names and travel mode modifier mappings. Contributions refining these entries or adding new mod modules are welcome via pull requests.

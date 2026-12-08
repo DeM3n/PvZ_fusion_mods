@@ -1,70 +1,55 @@
-# Plants vs. Zombies Fusion - Modding Documentation & Repository
+# Plants vs. Zombies Fusion - Mods
 
-This repository provides technical reverse-engineering documentation, API references, and open-source mod implementations for **Plants vs. Zombies Fusion** built on **Unity Il2Cpp**.
-
----
-
-## Technical Documentation Suite
-
-The documentation suite provides technical references for reverse engineering and developing mods targeting the game using **MelonLoader** (.NET 6.0):
-
-1. **[01. Environment Setup & Reverse Engineering](docs/01-getting-started.md)**
-   * Architectural analysis of the Unity Il2Cpp runtime.
-   * Restoring interop assemblies from `MelonLoader/Il2CppAssemblies/`.
-   * Inspecting internal classes and methods with DnSpy / ILSpy.
-   * Project configuration for .NET 6.0 Class Libraries.
-
-2. **[02. Game Architecture & Il2Cpp Interop](docs/02-game-architecture.md)**
-   * Native C++ memory representation and managed proxy objects.
-   * Strict type casting conventions: `TryCast<T>()` versus managed `as`.
-   * Accessing match state via the `Board.Instance` singleton.
-   * Entity lifecycle validation (`dying`, `waitingDestory`).
-   * Framerate preservation via tick rate throttling (4 Hz) and attribute caching.
-
-3. **[03. Ultimate Plant Series & Modifier System](docs/03-ultimate-plants-and-modifiers.md)**
-   * Complete reference catalog of the Ultimate plant series across all evolution trees.
-   * Assembly code names mapped to in-game plant identities.
-   * Travel Mode modifier query system: `Lawnf.TravelUltimate((UltiBuff)id)` and 28-plant index mapping table.
-
-4. **[04. Auxiliary Systems: Zombies, Buckets & Lawnf Utilities](docs/04-other-entities.md)**
-   * Zombie hierarchy: `Zombie` class, `ZombieType` enumeration, health, and status effects.
-   * Dropped metallic items: `Bucket` class, `BucketType`, `UseItem()`, and `AutoStorage()`.
-   * Central static utility functions in `Lawnf`.
-
-5. **[05. Ultimate Plant Entity Anatomy (`docs/ultimate-plants/`)](docs/ultimate-plants/README.md)**
-   * Per-plant decompiled class signatures from `Assembly-CSharp.dll`, inheritance hierarchies, and internal mechanics breakdowns (indexed `00`–`27`).
-   * Documented plants: [Cherrizilla (`UltimateChomper`)](docs/ultimate-plants/00-ultimate-chomper.md), [Charmatron (`UltimateHypno`)](docs/ultimate-plants/09-ultimate-hypno.md).
+Quality-of-life and balance mods for **Plants vs. Zombies Fusion** (built for **MelonLoader**).
 
 ---
 
-## Mod Catalog
+## How to Install
 
-This repository is structured as a multi-project solution (`PvZ_fusion_mods.sln`) to maintain independent mod modules:
+1. Make sure **MelonLoader** is installed in your Plants vs. Zombies Fusion game folder.
+2. Download the latest `.dll` files (or `PvZ_Fusion_Mods_All_*.zip`) from **[Releases](../../releases)**.
+3. Copy the `.dll` mod file(s) you want into your game's `Mods/` folder.
+4. Launch the game — mods load automatically!
 
-* **[Charmatron Auto Feed (`src/CharmatronAutoFeed`)](src/CharmatronAutoFeed/CharmatronAutoFeed.cs):**
-  * *Version:* 1.0.6 (Author: DeM3n).
-  * *Description:* Automatically locates and feeds metallic items (e.g., buckets) to Charmatron (`UltimateHypno`) instances requiring charge.
-  * *Implementation:* Implements 4 Hz tick throttling, lifecycle null-checking, and Modifier 19 detection to dynamically enforce Level 2 versus Level 3 saturation limits.
-
----
-
-## Build Instructions
-
-### Method 1: Local Batch Script
-Run the automated build script:
-```cmd
-build.bat
-```
-
-### Method 2: .NET CLI
-Compile the entire solution in Release configuration:
-```bash
-dotnet build PvZ_fusion_mods.sln -c Release
-```
-Compiled output assemblies are placed in `src/<ModName>/bin/Release/<ModName>.dll`.
+> [!TIP]
+> After running the game once, you can customize mod numbers and toggle features in `UserData/MelonPreferences.cfg` inside your game folder.
 
 ---
 
-## Contributing
+## Available Mods
 
-The catalog in [docs/03-ultimate-plants-and-modifiers.md](docs/03-ultimate-plants-and-modifiers.md) maintains `[TBD]` markers for unverified localized in-game names and travel mode modifier mappings. Contributions refining these entries or adding new mod modules are welcome via pull requests.
+### 1. Titan Angler Maw Fix & Rework (`UltimateBigChomperFix.dll` — v1.2.1)
+
+Reworks **Titan Angler Maw** *(Tyrannoflora Lux)* so it plays like a real 2-tile frontline Titan instead of a fragile gimmick plant:
+
+* **+4,000 Base Max HP:** Boosts its base health so it can survive on the frontline while digesting zombies.
+* **New Innate Passive — Devour AoE Heal & Shield *(No Modifier Required)*:**
+  * Every time Titan Angler Maw swallows a non-boss zombie, it heals all nearby plants in a **5×5 area around its 2-tile body** (6×5 tiles total), scaled off the swallowed zombie's HP (default **15%**).
+  * **Cursed Cleansing Priority:** Healing always prioritizes cleansing **Cursed** status and restoring missing HP first.
+  * **Overheal to Shield:** Any leftover healing beyond a plant's Max HP is converted into **Shield**, capped at **50% of that plant's Max HP**.
+* **2× Range Modifier Bug Fix:** Fixes the broken Odyssey/Travel range modifier so unlocking it properly doubles Titan Angler Maw's bite/devour range.
+* **Full-Board Lumos Upgrade:** Expands its 5×5 Lumos Level modifier to illuminate the **entire lawn**.
+
+#### Player Settings (`UserData/MelonPreferences.cfg` → `[UltimateBigChomperFix]`)
+| Setting | Default | What it does |
+| :--- | :---: | :--- |
+| `BonusMaxHealth` | `4000` | Extra base Max HP added to Titan Angler Maw |
+| `DevourHealEnabled` | `true` | Enable/disable the devour AoE heal & shield passive |
+| `DevourHealScale` | `0.15` | % of swallowed zombie HP converted to AoE heal (`0.15` = 15%) |
+| `OverhealToShieldRatio` | `1.0` | Conversion rate from leftover healing to Shield (`1.0` = 100%) |
+| `DevourHealGridRadius` | `2` | Tile radius around its 2-tile body (`2` = 6×5 area) |
+| `RangeMultiplier` | `2.0` | Range multiplier when the range modifier is unlocked |
+| `FullBoardLumosEnabled` | `true` | Expand the 5×5 Lumos modifier to cover the whole lawn |
+
+---
+
+### 2. Charmatron Auto Feed (`CharmatronAutoFeedMetalObject.dll` — v1.0.7)
+
+* **Automatic Bucket Feeding:** Automatically collects dropped metallic buckets and helmets on the lawn and feeds them to **Charmatron** (and **Charmatron Pumpkin**) whenever they need charge.
+* **Smart Charge Cap:** Stops at **Level 2** by default, and automatically upgrades to **Level 3** once its Odyssey modifier is unlocked.
+
+---
+
+## For Modders & Developers
+
+Interested in how these mods work or want to build your own? Check out the **[Modding Documentation & Build Guide](docs/README.md)**.
