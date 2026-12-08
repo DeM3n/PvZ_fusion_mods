@@ -45,7 +45,7 @@ if (plant.thePlantType == PlantType.UltimateHypno)
 
 | Code Identifier (Class / Enum) | Evolution Line Base | In-Game Identifier | Associated Modifier / Buff Effect |
 | :--- | :--- | :--- | :--- |
-| `UltimateGatling` | Gatling Pea | Ultimate Gatling | [TBD] |
+| `UltimateGatling` | `SuperCherryShooter` (Cherrybomber) + `CherryGatling` | Gatling Cherrybomber | **Dual Modifiers:**<br>• **Modifier 2 (`UltiBuff.2` - Weak Modifier):** Enhances explosive cherry bullet damage / blast potency.<br>• **Modifier 3 (`UltiBuff.3` - Strong Modifier):** Unlocks advanced multi-lane / high-output cherry barrage scaling.<br>• Core kit includes 4-shot 3×3 explosive cherry volleys (`Shoot1` / `Shooting`), cherry-blast immunity (`SuperCherryShooter.TakeDamage`), Star burst (`OnStarUp`), and leader proximity synergy (`Leader_UltimateGatling`). |
 | `UltimateHelmetGatling` | Gatling + Helmet | [TBD] | [TBD] |
 | `UltimateBigGatling` | Large-frame Gatling | [TBD] | [TBD] |
 | `UltimateSniperGatling` | Gatling + Sniper | [TBD] | [TBD] |
@@ -82,7 +82,7 @@ if (plant.thePlantType == PlantType.UltimateHypno)
 
 | Code Identifier (Class / Enum) | Evolution Line Base | In-Game Identifier | Associated Modifier / Buff Effect |
 | :--- | :--- | :--- | :--- |
-| `UltimateMelon` | Melon-pult | Ultimate Melon-pult | [TBD] |
+| `UltimateMelon` | `SuperMelon` (Salad-pult) + Garlic-pult | Wither-pult | **Dual Modifiers:**<br>• **Modifier 12 (`UltiBuff.12` - Weak Modifier):** Raises lane-wide spread-fire activation (`ExtraShoot`) from 42% to 100%.<br>• **Modifier 13 (`UltiBuff.13` - Strong Modifier):** Grants inherent Melon Pot splash amplification (2/3 direct damage as splash) without requiring a Melon Pot, and expands/uncaps poison stacking (including `UltimatePuff` / Decay-pult).<br>• Core kit includes shield-bypassing splitting Garlic Taco projectiles (`GetBulletType` / `UniqueEffect`), chain/spread firing (`ExtraShoot`), and garlic bite cap. |
 | `UltimateWinterMelon` | Winter Melon | Ultimate Winter Melon | [TBD] |
 | `UltimateMelonCannon` | Melon + Cannon | [TBD] | [TBD] |
 | `UltimateCabbage` | Cabbage-pult | Ultimate Cabbage-pult | [TBD] |
@@ -95,9 +95,9 @@ if (plant.thePlantType == PlantType.UltimateHypno)
 
 | Code Identifier (Class / Enum) | Evolution Line Base | In-Game Identifier | Associated Modifier / Buff Effect |
 | :--- | :--- | :--- | :--- |
-| `UltimateFume` | Fume-shroom | Ultimate Fume-shroom | [TBD] |
+| `UltimateFume` | `IceDoomFume` (Doomicle-shroom) + `IceHypno` | Doominator-shroom | **Dual Modifiers:**<br>• **Modifier 4 (`UltiBuff.4` - Weak Modifier):** Triples Doominator-shroom attack speed (3×) and triples `DoomCactus` (Doominactus) damage (3×).<br>• **Modifier 5 (`UltiBuff.5` - Strong Modifier):** Zombies take 30% of their current HP as damage whenever they thaw.<br>• Core kit includes continuous infinite-range piercing cryo fume (`AttackZombie` / `AttackZombie2`), <50% HP hypnotization (`TrySetMindControl`), mini-doom blasts (`SmallDoom`), and Star burst (`OnStarUp` / `StarAttack`). |
 | `UltimatePoisonFume` | Toxic Fume-shroom | [TBD] | [TBD] |
-| `UltimateGloom` | Gloom-shroom | Ultimate Gloom-shroom | [TBD] |
+| `UltimateGloom` | `IceGloom` (Cryoom-shroom) + `IceDoomFume` | Oblivion-shroom | **Dual Modifiers:**<br>• **Modifier 10 (`UltiBuff.10` - Weak Modifier):** Boosts craterless on-death Ice-Doom explosion (`DieEvent`) to 1,000,000 damage (vaporizes non-bosses without triggering Jack-in-the-Box blasts).<br>• **Modifier 11 (`UltiBuff.11` - Strong Modifier):** Grants explosion immunity in `TakeDamage(...)` and absorbs explosion damage, triggering a full Doom explosion every 10,000 damage absorbed.<br>• Core kit includes 8-directional cryo spore barrages (`Shoot1` / `AttackZombie2`), Star radial bursts (`OnStarUp` / `StarShoot`), and sub-species **Atomheart Plantern**. |
 
 ---
 
@@ -105,15 +105,15 @@ if (plant.thePlantType == PlantType.UltimateHypno)
 
 | Code Identifier (Class / Enum) | Evolution Line Base | In-Game Identifier | Associated Modifier / Buff Effect |
 | :--- | :--- | :--- | :--- |
-| `UltimateTorch` | Torchwood | Ultimate Torchwood | [TBD] |
-| `UltimateStar` | Starfruit | Ultimate Starfruit | [TBD] |
-| `UltimateStarTorch` | Starfruit + Torchwood | [TBD] | [TBD] |
+| `UltimateTorch` | `SquashTorch` (Infernowood) + Chilli Squash | Inferno-squorch | **Dual Modifiers:**<br>• **Modifier 6 (`UltiBuff.6` - Weak Modifier):** Halves the ignited-projectile threshold (`fireTimes`) required to summon a Chilli Squash.<br>• **Modifier 7 (`UltiBuff.7` - Strong Modifier):** When `SummonPlant(...)` finds no empty tile, unleashes a lane-wide Jalapeño fire wave.<br>• Core kit includes dictionary-driven projectile ignition (`TorchDic` / `OnTriggerEnter2D`), timed cherry synergy (`cherryBoosts` / `GetCherryBoost`), and 1,800-damage lane Jalapeño deathrattle (`DieEvent`). |
+| `UltimateStar` | Super Starfruit (Meteofruit) + Magneto-cactus | Astrofruit | **Dual Modifiers:**<br>• **Modifier 8 (`UltiBuff.8` - Weak Modifier):** Doubles base star projectile damage and removes the bullet damage cap.<br>• **Modifier 9 (`UltiBuff.9` - Strong Modifier):** Reduces attack interval down to 0.5s.<br>• Core kit includes full-screen anti-air homing stars (`SearchZombie` / `SetBullet`), light-level & magnetic-network scaling (`GetBulletDamage`), 20s Ultimate Meteor (`SetIFVStars`), and sub-species `UltimateStarBlover` (Astrover). |
+| `UltimateStarTorch` | `UltimateTorch` + Starfruit | Infernostar | **Inherited Modifiers:** Sub-species of `UltimateTorch` (`UltimateStarTorch : UltimateTorch`). Inherits **Modifier 6** and **Modifier 7**; overrides `TorchDic` and adds `FireStar(Bullet)` to convert bullets into 2×-damage homing anti-air explosive stars and summons Spicy Starfruits. |
 | `UltimateHolyStar` | Celestial Star | [TBD] | [TBD] |
 | `UltimateCactus` | Cactus | Ultimate Cactus | [TBD] |
 | `UltimateBamboo` | Fusion Bamboo | Ultimate Bamboo | [TBD] |
 | `UltimateSpruce` | Spruce Shooter | Ultimate Spruce | [TBD] |
 | `UltimateBlover` | Blover | Ultimate Blover | [TBD] |
-| `UltimateGatlingBlover` | Blover + Gatling | [TBD] | [TBD] |
+| `UltimateGatlingBlover` | `UltimateGatling` + Blover | Cherrybomber Drone | **Inherited Modifiers:** Aerial sub-species of `UltimateGatling` that does not occupy ground tiles and syncs firing interval (`coordination` / `UpdateInterval`) with plants underneath it. Inherits **Modifier 2** and **Modifier 3**. |
 | `UltimateMagnet` | Magnet-shroom | Ultimate Magnet-shroom | [TBD] |
 | `UltimateSunMagnet` | Solar Magnet | [TBD] | [TBD] |
 | `UltimateJalapeno` | Jalapeno | Ultimate Jalapeno | [TBD] |
@@ -148,12 +148,12 @@ $$\text{Strong Modifier ID} = \text{PlantIndex} \times 2 + 1$$
 | Plant Index (`TravelUnlocks`) | Plant Name | Weak Modifier (`UltiBuff`) | Strong Modifier (`UltiBuff`) | Entity Anatomy & Signatures |
 | :---: | :--- | :---: | :---: | :--- |
 | **0** | **`UltimateChomper`** | **0** | **1** | [00-ultimate-chomper.md](ultimate-plants/00-ultimate-chomper.md) |
-| 1 | `UltimateGatling` | 2 | 3 | `[TBD]` |
-| 2 | `UltimateFume` | 4 | 5 | `[TBD]` |
-| 3 | `UltimateTorch` | 6 | 7 | `[TBD]` |
-| 4 | `UltimateStar` | 8 | 9 | `[TBD]` |
-| 5 | `UltimateGloom` | 10 | 11 | `[TBD]` |
-| 6 | `UltimateMelon` | 12 | 13 | `[TBD]` |
+| **1** | **`UltimateGatling`** | **2** | **3** | [01-ultimate-gatling.md](ultimate-plants/01-ultimate-gatling.md) |
+| **2** | **`UltimateFume`** | **4** | **5** | [02-ultimate-fume.md](ultimate-plants/02-ultimate-fume.md) |
+| **3** | **`UltimateTorch`** | **6** | **7** | [03-ultimate-torch.md](ultimate-plants/03-ultimate-torch.md) |
+| **4** | **`UltimateStar`** | **8** | **9** | [04-ultimate-star.md](ultimate-plants/04-ultimate-star.md) |
+| **5** | **`UltimateGloom`** | **10** | **11** | [05-ultimate-gloom.md](ultimate-plants/05-ultimate-gloom.md) |
+| **6** | **`UltimateMelon`** | **12** | **13** | [06-ultimate-melon.md](ultimate-plants/06-ultimate-melon.md) |
 | 7 | `UltimateCannon` | 14 | 15 | `[TBD]` |
 | 8 | `UltimateTallNut` | 16 | 17 | `[TBD]` |
 | **9** | **`UltimateHypno`** | **18** | **19** | [09-ultimate-hypno.md](ultimate-plants/09-ultimate-hypno.md) |
@@ -204,6 +204,12 @@ Detailed per-plant class signatures (from `Assembly-CSharp.dll`), inheritance hi
 
 * **[Ultimate Plant Anatomy Directory](ultimate-plants/README.md)**
   * [00. `UltimateChomper` (Cherrizilla)](ultimate-plants/00-ultimate-chomper.md)
+  * [01. `UltimateGatling` (Gatling Cherrybomber)](ultimate-plants/01-ultimate-gatling.md)
+  * [02. `UltimateFume` (Doominator-shroom)](ultimate-plants/02-ultimate-fume.md)
+  * [03. `UltimateTorch` (Inferno-squorch)](ultimate-plants/03-ultimate-torch.md)
+  * [04. `UltimateStar` (Astrofruit)](ultimate-plants/04-ultimate-star.md)
+  * [05. `UltimateGloom` (Oblivion-shroom)](ultimate-plants/05-ultimate-gloom.md)
+  * [06. `UltimateMelon` (Wither-pult)](ultimate-plants/06-ultimate-melon.md)
   * [09. `UltimateHypno` (Charmatron)](ultimate-plants/09-ultimate-hypno.md)
   * [17. `UltimateBigChomper` (Titan Angler Maw)](ultimate-plants/17-ultimate-big-chomper.md)
 

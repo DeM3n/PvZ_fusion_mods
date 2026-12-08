@@ -33,9 +33,13 @@ The documentation suite provides technical references for reverse engineering an
    * Dropped metallic items: `Bucket` class, `BucketType`, `UseItem()`, and `AutoStorage()`.
    * Central static utility functions in `Lawnf`.
 
-5. **[05. Ultimate Plant Entity Anatomy (`docs/ultimate-plants/`)](ultimate-plants/README.md)**
+5. **[05. Synergy Modifiers & Trait Synergy Architecture](05-synergy-modifiers.md)**
+   * 2-Plant Odyssey Synergy Modifiers (`AdvBuff` / `BaseBuff<AdvBuff>`), prerequisite checks (`TravelMgr`), shop pricing (`TravelStore`), and runtime ID dumper snippets.
+   * Distinction from the 18-trait `SynergyManager` / `SynergyType` system (`BaseSynergyData`).
+
+6. **[Ultimate Plant Entity Anatomy (`docs/ultimate-plants/`)](ultimate-plants/README.md)**
    * Per-plant decompiled class signatures from `Assembly-CSharp.dll`, inheritance hierarchies, and internal mechanics breakdowns (indexed `00`–`27`).
-   * Documented plants: [Cherrizilla (`UltimateChomper`)](ultimate-plants/00-ultimate-chomper.md), [Charmatron (`UltimateHypno`)](ultimate-plants/09-ultimate-hypno.md), [Titan Angler Maw (`UltimateBigChomper`)](ultimate-plants/17-ultimate-big-chomper.md).
+   * Documented plants (9/28): [00 `UltimateChomper`](ultimate-plants/00-ultimate-chomper.md), [01 `UltimateGatling`](ultimate-plants/01-ultimate-gatling.md), [02 `UltimateFume`](ultimate-plants/02-ultimate-fume.md), [03 `UltimateTorch`](ultimate-plants/03-ultimate-torch.md), [04 `UltimateStar`](ultimate-plants/04-ultimate-star.md), [05 `UltimateGloom`](ultimate-plants/05-ultimate-gloom.md), [06 `UltimateMelon`](ultimate-plants/06-ultimate-melon.md), [09 `UltimateHypno`](ultimate-plants/09-ultimate-hypno.md), [17 `UltimateBigChomper`](ultimate-plants/17-ultimate-big-chomper.md).
 
 ---
 
