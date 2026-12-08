@@ -1,0 +1,186 @@
+#nullable enable
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Reflection.Metadata;
+using System.Reflection.PortableExecutable;
+
+namespace PvZModTools;
+
+public static class CheckCompat
+{
+    private static int _broken;
+    private static int _warnings;
+
+    public static int Main(string[] args)
+    {
+        string dllPath = args.Length > 0 ? args[0] : Path.Combine("lib", "Game", "Assembly-CSharp.dll");
+        if (!File.Exists(dllPath))
+        {
+            Console.Error.WriteLine($"[BROKEN] DLL not found: {dllPath}");
+            return 1;
+        }
+
+        Console.WriteLine($"Checking mod compatibility against: {dllPath}");
+        Console.WriteLine(new string('=', 60));
+
+        using var fs = File.OpenRead(dllPath);
+        using var pe = new PEReader(fs);
+        var r = pe.GetMetadataReader();
+
+        // Index all Il2Cpp types
+        var types = new Dictionary<string, TypeDefinition>(StringComparer.Ordinal);
+        foreach (var th in r.TypeDefinitions)
+        {
+            var td = r.GetTypeDefinition(th);
+            if (r.GetString(td.Namespace) == "Il2Cpp")
+                types[r.GetString(td.Name)] = td;
+        }
+
+        bool HasMethod(string typeName, string methodName) =>
+            types.TryGetValue(typeName, out var td) &&
+            td.GetMethods().Any(mh => r.GetString(r.GetMethodDefinition(mh).Name) == methodName);
+
+        bool HasProp(string typeName, string propName) =>
+            types.TryGetValue(typeName, out var td) &&
+            td.GetProperties().Any(ph => r.GetString(r.GetPropertyDefinition(ph).Name) == propName);
+
+        bool HasEnumMember(string enumName, string memberName) =>
+            types.TryGetValue(enumName, out var td) &&
+            td.GetFields().Any(fh => r.GetString(r.GetFieldDefinition(fh).Name) == memberName);
+
+        List<int> GetEnumValues(string enumName)
+        {
+            var vals = new List<int>();
+            if (!types.TryGetValue(enumName, out var td)) return vals;
+            foreach (var fh in td.GetFields())
+            {
+                var fd = r.GetFieldDefinition(fh);
+                if (r.GetString(fd.Name) == "value__") continue;
+                var ch = fd.GetDefaultValue();
+                if (!ch.IsNil)
+                    vals.Add(r.GetBlobReader(r.GetConstant(ch).Value).ReadInt32());
+            }
+            return vals;
+        }
+
+        void RequireMethod(string mod, string typeName, string methodName)
+        {
+            if (HasMethod(typeName, methodName))
+                Console.WriteLine($"  [OK]     {typeName}.{methodName}()");
+            else
+            {
+                _broken++;
+                Console.WriteLine($"  [BROKEN] [{mod}] Missing method: {typeName}.{methodName}()");
+            }
+        }
+
+        void RequireProp(string mod, string typeName, string propName)
+        {
+            if (HasProp(typeName, propName))
+                Console.WriteLine($"  [OK]     {typeName}.{propName}");
+            else
+            {
+                _broken++;
+                Console.WriteLine($"  [BROKEN] [{mod}] Missing property: {typeName}.{propName}");
+            }
+        }
+
+        void RequirePlantType(string mod, string plantTypeName)
+        {
+            if (!HasEnumMember("PlantType", plantTypeName))
+            {
+                _broken++;
+                Console.WriteLine($"  [BROKEN] [{mod}] Missing PlantType.{plantTypeName}");
+            }
+        }
+
+        // 1. CharmatronAutoFeed
+        Console.WriteLine("\n[1] CharmatronAutoFeed");
+        RequirePlantType("CharmatronAutoFeed", "UltimateHypno");
+        RequireProp("CharmatronAutoFeed", "UltimateHypno", "mag2");
+        RequireProp("CharmatronAutoFeed", "UltimateHypno", "mag3");
+        RequireMethod("CharmatronAutoFeed", "UltimateHypno", "UseItem");
+        RequireProp("CharmatronAutoFeed", "Bucket", "theBucketType");
+        RequireMethod("CharmatronAutoFeed", "Bucket", "AutoStorage");
+        RequireMethod("CharmatronAutoFeed", "Bucket", "Die");
+        RequireMethod("CharmatronAutoFeed", "TravelMgr", "StrongUltiPlantBuffUnlock");
+        RequireMethod("CharmatronAutoFeed", "Lawnf", "TravelUltimate");
+
+        // 2. UltimateBigChomperFix
+        Console.WriteLine("\n[2] UltimateBigChomperFix");
+        RequirePlantType("UltimateBigChomperFix", "UltimateBigChomper");
+        RequireMethod("UltimateBigChomperFix", "PlantDataManager", "Init");
+        RequireProp("UltimateBigChomperFix", "PlantDataManager", "PlantData_Default");
+        RequireMethod("UltimateBigChomperFix", "PlantDataManager", "GetPlantData");
+        RequireMethod("UltimateBigChomperFix", "UltimateBigChomper", "Chomp");
+        RequireMethod("UltimateBigChomperFix", "UltimateBigChomper", "Awake");
+        RequireMethod("UltimateBigChomperFix", "UltimateBigChomper", "Update");
+        RequireMethod("UltimateBigChomperFix", "UltimateBigChomper", "OnMove");
+        RequireProp("UltimateBigChomperFix", "BigChomper", "ChompRange");
+        RequireMethod("UltimateBigChomperFix", "CreatePlant", "AdjustLightLevel");
+
+        // 3. SynergyIconPreview
+        Console.WriteLine("\n[3] SynergyIconPreview");
+        RequireMethod("SynergyIconPreview", "TravelStoreWindow", "SetType");
+        RequireMethod("SynergyIconPreview", "TravelStoreWindow", "Clear");
+        RequireProp("SynergyIconPreview", "BaseWindow", "show");
+        RequireMethod("SynergyIconPreview", "BaseWindow", "SetPlant");
+        RequireMethod("SynergyIconPreview", "AlmanacBuffMenu", "InitComboBuffs");
+        RequireMethod("SynergyIconPreview", "AlmanacBuffMenu", "OnCardClick");
+        RequireMethod("SynergyIconPreview", "AlmanacBuffMenu", "SetPlant");
+        RequireProp("SynergyIconPreview", "AlmanacBuffMenu", "comboBuffs");
+        RequireProp("SynergyIconPreview", "AlmanacBuffMenu", "cardInfos");
+        RequireProp("SynergyIconPreview", "AlmanacBuffMenu", "tempShow");
+        RequireProp("SynergyIconPreview", "AlmanacBuffMenu", "axis");
+        RequireMethod("SynergyIconPreview", "TravelBuffOptionButton", "SetBuff");
+        RequireMethod("SynergyIconPreview", "TravelBuffOptionButton", "Clear");
+        RequireMethod("SynergyIconPreview", "TravelBuffOptionButton", "SetPlant");
+        RequireProp("SynergyIconPreview", "TravelBuffOptionButton", "show");
+        RequireMethod("SynergyIconPreview", "TravelLookBuff", "SetBuff");
+        RequireMethod("SynergyIconPreview", "TravelLookBuff", "Clear");
+
+        string[] synergyPlants =
+        {
+            "UltimateChomper", "UltimateTallNut",
+            "UltimateStar", "UltimateCabbage", "UltimateLunarCabbage",
+            "UltimateGatling", "UltimateTorch",
+            "UltimateWinterMelon", "UltimateCorn",
+            "UltimateExplodeCannon", "UltimateJalaNut",
+            "UltimateGatlingBlover", "GatlingDoomScaredy",
+            "UltimateLanternSplit", "UltimatePlantern",
+            "UltimateMelonPuff", "UltimateSnowGatlingPuff",
+            "UltimateFume", "UltimateSpring",
+            "UltimateStarTorch", "SuperThreePeater_sp"
+        };
+        int brokenBeforePlants = _broken;
+        foreach (var p in synergyPlants) RequirePlantType("SynergyIconPreview", p);
+        if (_broken == brokenBeforePlants)
+            Console.WriteLine($"  [OK]     All {synergyPlants.Length} Synergy PlantType enum entries present");
+
+        // 4. Silent Drift Checks (Enum Sizes / ID Blocks)
+        Console.WriteLine("\n[4] Silent Drift Checks (Enums & ID Blocks)");
+        var ultiVals = GetEnumValues("UltiBuff");
+        if (ultiVals.Count == 56)
+            Console.WriteLine($"  [OK]     UltiBuff count = {ultiVals.Count} (28 Ultimate plants)");
+        else
+        {
+            _warnings++;
+            Console.WriteLine($"  [WARN]   UltiBuff count changed: expected 56, found {ultiVals.Count} (new Ultimate plants added?)");
+        }
+
+        var adv3000 = GetEnumValues("AdvBuff").Where(v => v >= 3000 && v < 4000).OrderBy(v => v).ToList();
+        if (adv3000.Count == 11 && adv3000.First() == 3000 && adv3000.Last() == 3010)
+            Console.WriteLine($"  [OK]     AdvBuff Synergy block (3000..3010) = {adv3000.Count} entries");
+        else
+        {
+            _warnings++;
+            Console.WriteLine($"  [WARN]   AdvBuff 3000-block changed: found {adv3000.Count} entries ({string.Join(", ", adv3000)}) — update SynergyIconPreview.ExactIdPairs!");
+        }
+
+        Console.WriteLine(new string('=', 60));
+        Console.WriteLine($"Result: {_broken} BROKEN, {_warnings} WARNING(S)");
+        return _broken > 0 ? 1 : 0;
+    }
+}

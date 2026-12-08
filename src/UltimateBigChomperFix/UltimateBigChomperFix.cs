@@ -6,7 +6,7 @@ using Il2Cpp;
 using MelonLoader;
 using UnityEngine;
 
-[assembly: MelonInfo(typeof(PvZMod.UltimateBigChomperFixMod), "UltimateBigChomperFix", "1.2.1", "DeM3n")]
+[assembly: MelonInfo(typeof(PvZMod.UltimateBigChomperFixMod), "UltimateBigChomperFix", "1.2.2", "DeM3n")]
 [assembly: MelonGame(null, null)]
 
 namespace PvZMod
@@ -21,6 +21,46 @@ namespace PvZMod
         private static int? capturedOriginalMaxHealth = null;
         private static IntPtr trackedBoardPtr = IntPtr.Zero;
         private static readonly Dictionary<(int col, int row), int> activeFullBoardLumosTiles = new();
+        private static readonly HashSet<string> loggedOnce = new();
+
+        internal static void LogErrorOnce(string key, string message)
+        {
+            if (loggedOnce.Add(key))
+                MelonLogger.Error($"[UltimateBigChomperFix] {message}");
+        }
+
+        private void RunStartupSelfCheck()
+        {
+            string gameVer = "unknown";
+            try { gameVer = Application.version; } catch { }
+
+            int missing = 0;
+            void CheckMethod(Type type, string methodName)
+            {
+                if (AccessTools.Method(type, methodName) == null)
+                {
+                    missing++;
+                    MelonLogger.Error($"[UltimateBigChomperFix][COMPAT BROKEN] Missing method: {type.Name}.{methodName} (Game v{gameVer})");
+                }
+            }
+
+            CheckMethod(typeof(PlantDataManager), nameof(PlantDataManager.Init));
+            CheckMethod(typeof(UltimateBigChomper), nameof(UltimateBigChomper.Chomp));
+            CheckMethod(typeof(CreatePlant), nameof(CreatePlant.AdjustLightLevel));
+            CheckMethod(typeof(UltimateBigChomper), nameof(UltimateBigChomper.Awake));
+            CheckMethod(typeof(UltimateBigChomper), nameof(UltimateBigChomper.Update));
+            CheckMethod(typeof(UltimateBigChomper), nameof(UltimateBigChomper.OnMove));
+            if (AccessTools.PropertyGetter(typeof(BigChomper), nameof(BigChomper.ChompRange)) == null)
+            {
+                missing++;
+                MelonLogger.Error($"[UltimateBigChomperFix][COMPAT BROKEN] Missing getter: BigChomper.ChompRange (Game v{gameVer})");
+            }
+
+            if (missing == 0)
+                LoggerInstance.Msg($"UltimateBigChomperFix v1.2.2 initialized (Game v{gameVer}, PlantType={resolvedType}, BonusHP=+{BonusMaxHealth}, RangeMult={RangeMultiplier}x, FullBoardLumos={FullBoardLumosEnabled}, DevourHealScale={DevourHealScale}, all 7 hooks verified).");
+            else
+                LoggerInstance.Warning($"UltimateBigChomperFix v1.2.2 initialized with {missing} missing hook(s) on Game v{gameVer}.");
+        }
 
         private static MelonPreferences_Category? prefsCategory;
         private static MelonPreferences_Entry<int>? prefBonusMaxHealth;
@@ -61,7 +101,7 @@ namespace PvZMod
             prefOverhealToShieldRatio = prefsCategory.CreateEntry("OverhealToShieldRatio", 1.0f, "Conversion ratio from overheal HP to shield (e.g. 1.0 = 100%)");
             prefDevourHealGridRadius = prefsCategory.CreateEntry("DevourHealGridRadius", 2, "Tile radius around the 2-tile Titan footprint for devour AoE heal/shield (2 = 6x5 tiles)");
 
-            LoggerInstance.Msg($"UltimateBigChomperFix v1.2.1 initialized (PlantType={resolvedType}, BonusHP=+{BonusMaxHealth}, RangeMult={RangeMultiplier}x, FullBoardLumos={FullBoardLumosEnabled}, DevourHealScale={DevourHealScale}).");
+            RunStartupSelfCheck();
         }
 
         public override void OnSceneWasLoaded(int buildIndex, string sceneName)
@@ -249,8 +289,9 @@ namespace PvZMod
                     }
                 }
             }
-            catch
+            catch (Exception ex)
             {
+                UltimateBigChomperFixMod.LogErrorOnce("chomp_range_postfix", $"BigChomper.ChompRange Postfix error: {ex.Message}");
             }
             return false;
         }
@@ -448,8 +489,9 @@ namespace PvZMod
                     __result *= UltimateBigChomperFixMod.RangeMultiplier;
                 }
             }
-            catch
+            catch (Exception ex)
             {
+                UltimateBigChomperFixMod.LogErrorOnce("chomp_range_postfix", $"BigChomper.ChompRange Postfix error: {ex.Message}");
             }
         }
     }

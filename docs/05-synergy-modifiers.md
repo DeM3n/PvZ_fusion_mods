@@ -93,18 +93,23 @@ namespace Il2Cpp
 2. **Odyssey Shop Listing:** `TravelStore.InitBuffPoolForStore()` and `GetBaseCost(Object buff)` expose eligible Synergy Modifiers in the shop (typically priced at 15,000 points; restricted in modes such as Cursed Purgatory).
 3. **Runtime Effect:** Once selected (`TravelMgr.Instance.GetNormalBuff((AdvBuff)id)`), the corresponding `BaseBuff<AdvBuff>` instance hooks board lifecycle events (`OnBoardStart`, `ReinforcePlant`, `ListenOnZombieTakeDamage`) and/or toggles entity-level synergy flags (e.g., `UltimateChomper.Legendary`).
 
-### 1.4. Known 2-Plant Synergy Modifiers Catalog
+### 1.4. Verified 2-Plant Synergy Modifiers Catalog (`AdvBuff` `3000`–`3010`)
 
-| Synergy Modifier | Paired Ultimate Plants (Require Weak + Strong on Both) | Core Effect |
-| :--- | :--- | :--- |
-| **I Am Legend** (*我是传奇*) | `UltimateChomper` (Cherrizilla) + `UltimateTallNut` (Obsidian Tall-Nut) | Sets `UltimateChomper.Legendary = true` (AoE bite + uncapped HP/overheal); grants Obsidian Tall-Nut **+90% damage reduction**. |
-| **Full Firepower** (*火力全开*) | `UltimateGatling` (Gatling Cherrybomber) + `UltimateTorch` (Infernal Squashwood) | Fires additional sin-wave super cherry volleys; cherry shots passing through Torchwood amplify and stack explosion/burn damage. |
-| **Starlight Unity** (*星神合一*) | `UltimateStar` (Magnetar) + `UltimateCabbage` / `UltimateSpruce` (Helios) | Infinite sun duration, 5× sun damage scaling, and periodic solar meteors. |
-| **Star & Moon Amulet** (*星月护符*) | `UltimateStar` + `UltimateLunarCabbage` (Selene) | Permanent moon locks onto the highest-HP target with beam bombardment and moonlight-empowered shots. |
-| **Eternal Supernova** (*永寂新星*) | `UltimateWinterMelon` (Nebula Maelstrom) + `UltimateCorn` (Quantum McCornic) | Doubles nebula melon damage with mini black-hole seeds; guarantees black-hole corn shots triggering chain implosions. |
-| **Infinite Firepower** (*无限火力*) | `UltimateGatlingBlover` (Cherrybomber Drone) + `UltimateDoomScared` | Shares energy between both plants, dynamically scaling projectile count and overcap damage multipliers. |
-| **Power Gives Hope** (*力量会给予希望*) | `UltimateExplodeCannon` (Vulcannon) + `UltimateHugeNut` (Twin Inferno-Nut) | Empowers loaded cannons for massive board-clearing burst explosions. |
-| **Elemental Reaction** (*元素反应*) | `UltimateFume` + `UltimateSpring` | Triggers chained elemental reactions across attacks. |
+Verified directly from `AlmanacBuffMenu.comboBuffs` at runtime (all 11 Synergy Modifiers occupy **`AdvBuff` IDs `3000`–`3010`** and default to `ShowPlant = EndoFlame`):
+
+| `AdvBuff` ID | Paired Plants (`PlantType`) | In-Game Plants & Core Effect |
+| :---: | :--- | :--- |
+| **`3000`** | `UltimateChomper` + `UltimateTallNut` | **Eternal Bulwark** (*Cherrizilla + Obsidian Tall-nut*): Removes Cherrizilla/Garlizilla max Toughness cap (`Legendary`); grants Obsidian Tall-nut/Obsidian Mine **90% damage reduction**. |
+| **`3001`** | `UltimateStar` + `UltimateCabbage` | **Magnetar + Helios Cabbage**: With ≥6 of each, Mini Sun never disappears and keeps summoning Helios Meteors; Magnetars consume sun for bonus damage (single-lane). |
+| **`3002`** | `UltimateGatling` + `UltimateTorch` | **Gatling Cherrybomber + Infernal Squashwood**: Spreads shots across 3 lanes in sin/cos waves; Jalapeño blasts gain Cherry Bomb properties; cherry shots scale with Gatling Cherrybomber count after passing through Infernal Squashwood. |
+| **`3003`** | `UltimateStar` + `UltimateLunarCabbage` | **Magnetar + Selene Cabbage**: With ≥6 of each, Mini Moon never disappears and grants massive Lumos levels; Magnetars deal extra damage to the highest-HP zombie. |
+| **`3004`** | `UltimateWinterMelon` + `UltimateCorn` | **Maelonstrom + Cosmo-pult**: Nebula Rift hail melons deal 6× damage and create Singularities; Cosmo-pult always lobs Ultimate Black Holes that detonate all Singularities on collapse. |
+| **`3005`** | `UltimateExplodeCannon` + `UltimateJalaNut` | **Vulcannon + Epic Twin Inferno-nut**: Click a reloaded Vulcannon with Glove holding Epic Twin Inferno-nut to fire a sky volley; every 8th Inferno Shell calls an 80× Inferno Meteor. |
+| **`3006`** | `UltimateGatlingBlover` + `GatlingDoomScaredy` | **Cherrybomber Drone + Epic Gatling Frenzy-shroom**: When stacked on the same tile, consecutive attacks ramp up projectile count per volley (decays when idle). |
+| **`3007`** | `UltimateLanternSplit` + `UltimatePlantern` | **Photon Splitter + Atomheart Plantern**: Photon Splitter locks onto an Atomheart Plantern to charge it (>10k: brightness/damage/slow; 100k: black-hole screen wipe). |
+| **`3008`** | `UltimateMelonPuff` + `UltimateSnowGatlingPuff` | **Litter-pult + SP Gatling Icicle-shroom**: When planted on the same tile, Icicle-shroom splits one extra time and both plants' projectiles inherit properties from each other. |
+| **`3009`** | `UltimateFume` + `UltimateSpring` | **Doominator + Napalm-shroom**: Doominator spawns Obsidian Tall-nut Iceclaw Zombies; Napalm-shroom splits into an extra Obsidian Melon (+100% per ice/snow/fire plant) and unlocks Enflamed + Chill synergy. |
+| **`3010`** | `UltimateStarTorch` + `SuperThreePeater_sp` | **Infernal Sparkwood + SP Phoenix Threepeater**: Infernal Sparkwood ignites the whole lawn on Spicy plant spawn; SP Phoenix Threepeater & Drone shots split into all lanes through Infernal Sparkwood. |
 
 ---
 
