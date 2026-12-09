@@ -18,7 +18,7 @@ Quality-of-life and balance mods for **Plants vs. Zombies Fusion** (built for **
 
 ## Available Mods
 
-### 1. Titan Angler Maw Fix & Rework (`UltimateBigChomperFix.dll` — v1.2.1)
+### 1. Titan Angler Maw Fix & Rework (`UltimateBigChomperFix.dll` — v1.2.2)
 
 Reworks **Titan Angler Maw** *(Tyrannoflora Lux)* so it plays like a real 2-tile frontline Titan instead of a fragile gimmick plant:
 
@@ -43,10 +43,31 @@ Reworks **Titan Angler Maw** *(Tyrannoflora Lux)* so it plays like a real 2-tile
 
 ---
 
-### 2. Charmatron Auto Feed (`CharmatronAutoFeedMetalObject.dll` — v1.0.7)
+### 2. Charmatron Auto Feed (`CharmatronAutoFeedMetalObject.dll` — v1.0.8)
 
 * **Automatic Bucket Feeding:** Automatically collects dropped metallic buckets and helmets on the lawn and feeds them to **Charmatron** (and **Charmatron Pumpkin**) whenever they need charge.
 * **Smart Charge Cap:** Stops at **Level 2** by default, and automatically upgrades to **Level 3** once its Odyssey modifier is unlocked.
+
+---
+
+### 3. Synergy Icon Preview (`SynergyIconPreview.dll` — v1.1.0)
+
+Replaces the generic placeholder **EndoFlame** preview on **Odyssey Synergy Modifiers** with a side-by-side live preview of **both paired plants** required by each synergy:
+
+![Synergy Icon Preview](assets/synergy-icon-preview.png)
+
+* **Works Everywhere Modifiers Appear:** Automatically displays dual-plant previews in the **Almanac** (Synergy/Combo Modifiers), **Odyssey Shop**, and **In-Game Buff Selection & Look Modifiers** menus.
+* **All 11 Odyssey Synergy Modifiers Supported:** Covers every Synergy Modifier (`Eternal Bulwark`, `Astral Convergence`, `Total Firepower`, `Celestial Beacon`, `Event Horizon`, `Heaven's Wrath`, and all remaining pairs).
+* **Customizable Layout:** Easily tweak plant size and horizontal/vertical spacing in `MelonPreferences.cfg`.
+
+#### Player Settings (`UserData/MelonPreferences.cfg` → `[SynergyIconPreview]`)
+| Setting | Default | What it does |
+| :--- | :---: | :--- |
+| `Enabled` | `true` | Enable/disable dual-plant Synergy Modifier previews |
+| `PlantScale` | `0.65` | Scale multiplier for each of the two plants in the preview box |
+| `OffsetX` | `0.72` | Horizontal separation between the left and right plant |
+| `OffsetY` | `0.0` | Vertical offset for both plants |
+| `DumpComboBuffIds` | `false` | Export Almanac Synergy Modifier IDs to `UserData/SynergyComboBuffs_Dump.txt` (for debugging/updates) |
 
 ---
 
