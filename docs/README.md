@@ -52,7 +52,7 @@ This repository is structured as a multi-project solution (`../PvZ_fusion_mods.s
   * *Description:* Automatically locates and feeds metallic items (e.g., buckets) to Charmatron (`UltimateHypno`) instances requiring charge.
   * *Implementation:* Implements 4 Hz tick throttling, lifecycle null-checking, startup symbol self-check, and Modifier 19 detection to dynamically enforce Level 2 versus Level 3 saturation limits.
 * **[UltimateBigChomper Fix (`src/UltimateBigChomperFix`)](../src/UltimateBigChomperFix/UltimateBigChomperFix.cs):**
-  * *Version:* 1.2.2 (Author: DeM3n).
+  * *Version:* 1.2.4 (Author: DeM3n).
   * *Description:* Fixes the bugged 2× range modifier, upgrades the 5×5 Lumos modifier to full-board, adds `+4000` base `maxHealth`, and adds an innate AoE devour heal/Cursed-cleanse/shield passive.
   * *Implementation:* Uses Harmony `Prefix`/`Postfix` hooks on `PlantDataManager.Init`, `UltimateBigChomper.Chomp`, `BigChomper.ChompRange`, and `CreatePlant.AdjustLightLevel`, with startup hook self-checks.
 * **[Synergy Icon Preview (`src/SynergyIconPreview`)](../src/SynergyIconPreview/SynergyIconPreview.cs):**

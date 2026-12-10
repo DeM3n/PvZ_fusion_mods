@@ -6,7 +6,7 @@ using Il2Cpp;
 using MelonLoader;
 using UnityEngine;
 
-[assembly: MelonInfo(typeof(PvZMod.UltimateBigChomperFixMod), "UltimateBigChomperFix", "1.2.2", "DeM3n")]
+[assembly: MelonInfo(typeof(PvZMod.UltimateBigChomperFixMod), "UltimateBigChomperFix", "1.2.4", "DeM3n")]
 [assembly: MelonGame(null, null)]
 
 namespace PvZMod
@@ -22,6 +22,8 @@ namespace PvZMod
         private static IntPtr trackedBoardPtr = IntPtr.Zero;
         private static readonly Dictionary<(int col, int row), int> activeFullBoardLumosTiles = new();
         private static readonly HashSet<string> loggedOnce = new();
+        private static bool loggedRangeActiveThisScene = false;
+        private static bool loggedModifierStateThisScene = false;
 
         internal static void LogErrorOnce(string key, string message)
         {
@@ -57,9 +59,9 @@ namespace PvZMod
             }
 
             if (missing == 0)
-                LoggerInstance.Msg($"UltimateBigChomperFix v1.2.2 initialized (Game v{gameVer}, PlantType={resolvedType}, BonusHP=+{BonusMaxHealth}, RangeMult={RangeMultiplier}x, FullBoardLumos={FullBoardLumosEnabled}, DevourHealScale={DevourHealScale}, all 7 hooks verified).");
+                LoggerInstance.Msg($"UltimateBigChomperFix v1.2.4 initialized (Game v{gameVer}, PlantType={resolvedType}, BonusHP=+{BonusMaxHealth}, RangeMult={RangeMultiplier}x, FullBoardLumos={FullBoardLumosEnabled}, DevourHealScale={DevourHealScale}, all 7 hooks verified).");
             else
-                LoggerInstance.Warning($"UltimateBigChomperFix v1.2.2 initialized with {missing} missing hook(s) on Game v{gameVer}.");
+                LoggerInstance.Warning($"UltimateBigChomperFix v1.2.4 initialized with {missing} missing hook(s) on Game v{gameVer}.");
         }
 
         private static MelonPreferences_Category? prefsCategory;
@@ -109,6 +111,8 @@ namespace PvZMod
             ultimateBigChomperCallDepth = 0;
             activeFullBoardLumosTiles.Clear();
             trackedBoardPtr = IntPtr.Zero;
+            loggedRangeActiveThisScene = false;
+            loggedModifierStateThisScene = false;
 
             // Ensure base health buff is applied even if PlantDataManager.Init ran before scene load
             ApplyBaseHealthBuff();
@@ -291,7 +295,7 @@ namespace PvZMod
             }
             catch (Exception ex)
             {
-                UltimateBigChomperFixMod.LogErrorOnce("chomp_range_postfix", $"BigChomper.ChompRange Postfix error: {ex.Message}");
+                UltimateBigChomperFixMod.LogErrorOnce("has_chomper_at", $"HasUltimateBigChomperAt error: {ex.Message}");
             }
             return false;
         }
@@ -367,22 +371,58 @@ namespace PvZMod
         {
             try
             {
+                bool mgrWeak = false;
+                bool mgrStrong = false;
                 var travelMgr = TravelMgr.Instance;
                 if (IsValidIl2CppObject(travelMgr))
                 {
-                    cachedWeakMod = travelMgr.WeakUltiPlantBuffUnlock(resolvedType);
-                    cachedStrongMod = travelMgr.StrongUltiPlantBuffUnlock(resolvedType);
-                    return;
+                    mgrWeak = travelMgr.WeakUltiPlantBuffUnlock(resolvedType);
+                    mgrStrong = travelMgr.StrongUltiPlantBuffUnlock(resolvedType);
                 }
 
-                // Fallback to PlantIndex 17 parity: Weak = 34, Strong = 35
-                cachedWeakMod = Lawnf.TravelUltimate((UltiBuff)34);
-                cachedStrongMod = Lawnf.TravelUltimate((UltiBuff)35);
+                // Combine TravelMgr check with direct Lawnf.TravelUltimate(34/35) so Odyssey, Sandbox, and Custom Levels all work
+                bool lawnfWeak = Lawnf.TravelUltimate((UltiBuff)34);
+                bool lawnfStrong = Lawnf.TravelUltimate((UltiBuff)35);
+
+                cachedWeakMod = mgrWeak || lawnfWeak;
+                cachedStrongMod = mgrStrong || lawnfStrong;
+
+                if (!loggedModifierStateThisScene && (cachedWeakMod || cachedStrongMod))
+                {
+                    loggedModifierStateThisScene = true;
+                    MelonLogger.Msg($"Modifier active -> Weak={cachedWeakMod} (mgr={mgrWeak}, lawnf34={lawnfWeak}), Strong={cachedStrongMod} (mgr={mgrStrong}, lawnf35={lawnfStrong}), RangeMult={RangeMultiplier}x");
+                }
             }
-            catch
+            catch (Exception ex)
             {
+                LogErrorOnce("refresh_mod_cache", $"RefreshModifierCache error: {ex.Message}");
                 cachedWeakMod = false;
                 cachedStrongMod = false;
+            }
+        }
+
+        internal static void ScaleChompRangeResult(BigChomper instance, ref float result)
+        {
+            try
+            {
+                if (!IsValidIl2CppObject(instance) || instance.TryCast<UltimateBigChomper>() == null)
+                    return;
+
+                if (IsRangeModifierActive())
+                {
+                    float orig = result;
+                    result *= RangeMultiplier;
+
+                    if (!loggedRangeActiveThisScene)
+                    {
+                        loggedRangeActiveThisScene = true;
+                        MelonLogger.Msg($"BigChomper.get_ChompRange scaled -> orig={orig:F2}, result={result:F2} ({RangeMultiplier:F2}x)");
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                LogErrorOnce("range_scale", $"BigChomper.get_ChompRange Postfix error: {ex.Message}");
             }
         }
 
@@ -470,7 +510,7 @@ namespace PvZMod
 
     /// <summary>
     /// Fixes the bugged x2 range modifier on UltimateBigChomper by scaling BigChomper.ChompRange
-    /// whenever the range modifier is unlocked.
+    /// once whenever the range modifier is unlocked.
     /// </summary>
     [HarmonyPatch(typeof(BigChomper), nameof(BigChomper.ChompRange), MethodType.Getter)]
     internal static class BigChomperRangePatch
@@ -478,21 +518,7 @@ namespace PvZMod
         [HarmonyPostfix]
         private static void Postfix(BigChomper __instance, ref float __result)
         {
-            try
-            {
-                if (!UltimateBigChomperFixMod.IsValidIl2CppObject(__instance) ||
-                    __instance.TryCast<UltimateBigChomper>() == null)
-                    return;
-
-                if (UltimateBigChomperFixMod.IsRangeModifierActive())
-                {
-                    __result *= UltimateBigChomperFixMod.RangeMultiplier;
-                }
-            }
-            catch (Exception ex)
-            {
-                UltimateBigChomperFixMod.LogErrorOnce("chomp_range_postfix", $"BigChomper.ChompRange Postfix error: {ex.Message}");
-            }
+            UltimateBigChomperFixMod.ScaleChompRangeResult(__instance, ref __result);
         }
     }
 

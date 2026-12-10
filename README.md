@@ -18,7 +18,7 @@ Quality-of-life and balance mods for **Plants vs. Zombies Fusion** (built for **
 
 ## Available Mods
 
-### 1. Titan Angler Maw Fix & Rework (`UltimateBigChomperFix.dll` — v1.2.2)
+### 1. Titan Angler Maw Fix & Rework (`UltimateBigChomperFix.dll` — v1.2.4)
 
 Reworks **Titan Angler Maw** *(Tyrannoflora Lux)* so it plays like a real 2-tile frontline Titan instead of a fragile gimmick plant:
 
