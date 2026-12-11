@@ -50,7 +50,7 @@ Reworks **Titan Angler Maw** *(Tyrannoflora Lux)* so it plays like a real 2-tile
 
 ---
 
-### 3. Synergy Icon Preview (`SynergyIconPreview.dll` — v1.1.0)
+### 3. Synergy Icon Preview (`SynergyIconPreview.dll` — v1.1.1)
 
 Replaces the generic placeholder **EndoFlame** preview on **Odyssey Synergy Modifiers** with a side-by-side live preview of **both paired plants** required by each synergy:
 

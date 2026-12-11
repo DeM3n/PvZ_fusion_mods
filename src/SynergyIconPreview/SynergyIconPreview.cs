@@ -8,7 +8,7 @@ using Il2Cpp;
 using MelonLoader;
 using UnityEngine;
 
-[assembly: MelonInfo(typeof(SynergyIconPreview.SynergyIconPreviewMod), "Synergy Icon Preview", "1.1.0", "DeM3n")]
+[assembly: MelonInfo(typeof(SynergyIconPreview.SynergyIconPreviewMod), "Synergy Icon Preview", "1.1.1", "DeM3n")]
 [assembly: MelonGame("LanPiaoPiao", "PlantsVsZombiesRH")]
 
 namespace SynergyIconPreview
@@ -100,9 +100,9 @@ namespace SynergyIconPreview
             CheckMethod(typeof(TravelLookBuff), nameof(TravelLookBuff.Clear));
 
             if (missing == 0)
-                LoggerInstance.Msg($"SynergyIconPreview v1.1.0 initialized (Game v{gameVer}, {ExactIdPairs.Count} synergy pairs, all 8 hooks verified).");
+                LoggerInstance.Msg($"SynergyIconPreview v1.1.1 initialized (Game v{gameVer}, {ExactIdPairs.Count} synergy pairs, all 8 hooks verified).");
             else
-                LoggerInstance.Warning($"SynergyIconPreview v1.1.0 initialized with {missing} missing hook(s) on Game v{gameVer} — game update may have changed UI classes.");
+                LoggerInstance.Warning($"SynergyIconPreview v1.1.1 initialized with {missing} missing hook(s) on Game v{gameVer} — game update may have changed UI classes.");
         }
 
         public override void OnInitializeMelon()
@@ -123,6 +123,7 @@ namespace SynergyIconPreview
             {
                 if (extra != null)
                 {
+                    extra.SetActive(false);
                     UnityEngine.Object.Destroy(extra);
                 }
                 ExtraPreviews.Remove(hostId);
@@ -382,6 +383,15 @@ namespace SynergyIconPreview
                 try
                 {
                     _isApplyingDualPreview = true;
+
+                    // Remove the default EndoFlame preview spawned by TravelStoreWindow.SetType
+                    // because BaseWindow.SetPlant does not destroy the existing `show` object.
+                    if (__instance.show != null)
+                    {
+                        __instance.show.SetActive(false);
+                        UnityEngine.Object.Destroy(__instance.show);
+                        __instance.show = null;
+                    }
 
                     var leftObj = __instance.SetPlant(left);
                     if (leftObj == null) return;

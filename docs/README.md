@@ -56,7 +56,7 @@ This repository is structured as a multi-project solution (`../PvZ_fusion_mods.s
   * *Description:* Fixes the bugged 2× range modifier, upgrades the 5×5 Lumos modifier to full-board, adds `+4000` base `maxHealth`, and adds an innate AoE devour heal/Cursed-cleanse/shield passive.
   * *Implementation:* Uses Harmony `Prefix`/`Postfix` hooks on `PlantDataManager.Init`, `UltimateBigChomper.Chomp`, `BigChomper.ChompRange`, and `CreatePlant.AdjustLightLevel`, with startup hook self-checks.
 * **[Synergy Icon Preview (`src/SynergyIconPreview`)](../src/SynergyIconPreview/SynergyIconPreview.cs):**
-  * *Version:* 1.1.0 (Author: DeM3n).
+  * *Version:* 1.1.1 (Author: DeM3n).
   * *Description:* Replaces the default `EndoFlame` preview on all 11 Odyssey Synergy Modifiers (`AdvBuff 3000`–`3010`) with side-by-side live previews of both paired plants.
   * *Implementation:* Hooks `TravelStoreWindow`, `AlmanacBuffMenu`, `TravelBuffOptionButton`, and `TravelLookBuff`, with automatic scale/bounds-based spacing and runtime combo-buff drift detection.
 
