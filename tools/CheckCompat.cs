@@ -159,8 +159,29 @@ public static class CheckCompat
         if (_broken == brokenBeforePlants)
             Console.WriteLine($"  [OK]     All {synergyPlants.Length} Synergy PlantType enum entries present");
 
-        // 4. Silent Drift Checks (Enum Sizes / ID Blocks)
-        Console.WriteLine("\n[4] Silent Drift Checks (Enums & ID Blocks)");
+        // 4. LaserPumpkinOmniInherit
+        Console.WriteLine("\n[4] LaserPumpkinOmniInherit");
+        RequirePlantType("LaserPumpkinOmniInherit", "IFVPumpkin");
+        RequirePlantType("LaserPumpkinOmniInherit", "UltimatePumpkin");
+        RequirePlantType("LaserPumpkinOmniInherit", "CherryUltimatePumpkin");
+        RequireMethod("LaserPumpkinOmniInherit", "MagnetSystem", "MagnetSystemUpdate");
+        RequireMethod("LaserPumpkinOmniInherit", "MagnetSystem", "GetPlants");
+        RequireProp("LaserPumpkinOmniInherit", "MagnetSystem", "systems");
+        RequireProp("LaserPumpkinOmniInherit", "MagnetSystem", "plants");
+        RequireMethod("LaserPumpkinOmniInherit", "Plant", "UpdateMagnetCount");
+        RequireProp("LaserPumpkinOmniInherit", "Plant", "magnetCount");
+        RequireMethod("LaserPumpkinOmniInherit", "Plant", "GetShield");
+        RequireProp("LaserPumpkinOmniInherit", "Plant", "theShieldHealth");
+        RequireMethod("LaserPumpkinOmniInherit", "UltimatePumpkin", "Samer");
+        RequireMethod("LaserPumpkinOmniInherit", "SuperPumpkin", "Start");
+        RequireMethod("LaserPumpkinOmniInherit", "Board", "StartNextRound");
+        RequireProp("LaserPumpkinOmniInherit", "TravelMgr", "AdvBuffData");
+        RequireMethod("LaserPumpkinOmniInherit", "TravelMgr", "GetNormalBuff");
+        RequireMethod("LaserPumpkinOmniInherit", "TravelMgr", "RemoveNormalBuff");
+        RequireMethod("LaserPumpkinOmniInherit", "Lawnf", "TravelAdvanced");
+
+        // 5. Silent Drift Checks (Enum Sizes / ID Blocks)
+        Console.WriteLine("\n[5] Silent Drift Checks (Enums & ID Blocks)");
         var ultiVals = GetEnumValues("UltiBuff");
         if (ultiVals.Count == 56)
             Console.WriteLine($"  [OK]     UltiBuff count = {ultiVals.Count} (28 Ultimate plants)");

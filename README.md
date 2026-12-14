@@ -71,6 +71,31 @@ Replaces the generic placeholder **EndoFlame** preview on **Odyssey Synergy Modi
 
 ---
 
+### 4. Laser Pumpkin Omni Inherit (`LaserPumpkinOmniInherit.dll` — v1.2.1)
+
+**Laser Pumpkin** (`UltimatePumpkin`) and **Chaser Pumpkin** (`CherryUltimatePumpkin`) inherit both of **Omni Pumpkin**'s (`IFVPumpkin` / *多功能南瓜*) Odyssey modifiers:
+
+* **Magnetic System "Counts as 2" (`磁能科技`):** Every connected Laser/Chaser Pumpkin adds `+1` extra `magnetCount` (counting as **2**) to its entire Magnetic System network via `MagnetSystem.MagnetSystemUpdate` → `Plant.UpdateMagnetCount(int)`.
+* **Magnetic Shield "On Entry" (`磁力护盾`):**
+  * **Preserves Existing Shield on Conversion:** When `UltimatePumpkin.Samer()` converts an Omni Pumpkin into a Laser Pumpkin, the old Omni Pumpkin's remaining shield is preserved on the new Laser Pumpkin.
+  * **Triggers On-Entry Shield:** Whenever a Laser/Chaser Pumpkin enters the lawn (planted, fused, converted, or reloaded on a new stage), it grants `100 × magnetCount` shield to all magnetic plants in its connected Magnetic System.
+  * **Optional Next-Round Re-Apply:** Set `ReapplyShieldOnNextRound = true` to also re-trigger on `Board.StartNextRound`.
+
+#### Player Settings (`UserData/MelonPreferences.cfg` → `[LaserPumpkinOmniInherit]`)
+| Setting | Default | What it does |
+| :--- | :---: | :--- |
+| `Enabled` | `true` | Master switch |
+| `IncludeChaserPumpkin` | `true` | Also apply to Chaser Pumpkin (`CherryUltimatePumpkin`) |
+| `InheritMagnetSystemCount` | `true` | Count Laser/Chaser Pumpkins as 2 in Magnetic System when Omni's modifier is active |
+| `PreserveShieldOnConversion` | `true` | Keep Omni Pumpkin's remaining shield when converted by `Samer()` |
+| `InheritOnEntryShield` | `true` | Trigger Omni's on-entry Magnetic Shield when Laser/Chaser Pumpkin enters |
+| `ShieldPerMagnetPlant` | `100` | Shield per magnetic plant count on entry (`100 × magnetCount`) |
+| `ReapplyShieldOnNextRound` | `false` | Also re-trigger on-entry shield on `Board.StartNextRound` |
+| `OmniMagnetCountBuffId` | `-1` | Override `AdvBuff` ID for count-as-2 (`-1` = auto) |
+| `OmniShieldBuffId` | `-1` | Override `AdvBuff` ID for shield (`-1` = auto) |
+
+---
+
 ## For Modders & Developers
 
 Interested in how these mods work or want to build your own? Check out the **[Modding Documentation & Build Guide](docs/README.md)**.
