@@ -44,10 +44,42 @@ jobs:
           Compress-Archive -Path "release_assets\*.dll" -DestinationPath "release_assets\$zipName" -Force
           Write-Host "Created bundle: $zipName"
 
+      - name: Extract Release Notes
+        id: changelog
+        shell: pwsh
+        run: |
+          $tag = $env:GITHUB_REF_NAME
+          $notesFile = "release_notes.md"
+          $found = "false"
+
+          if ($tag -and (Test-Path "CHANGELOG.md")) {
+              $content = Get-Content -Path "CHANGELOG.md" -Raw -Encoding UTF8
+              $escapedTag = [regex]::Escape($tag)
+              $escapedNoV = [regex]::Escape(($tag -replace '^v', ''))
+              $pattern = "(?ms)^##\s+\[(?:$escapedTag|$escapedNoV)\][^\r\n]*\r?\n(.*?)(?=^##\s+\[|\z)"
+              $match = [regex]::Match($content, $pattern)
+              if ($match.Success) {
+                  $body = $match.Groups[1].Value.Trim()
+                  if (-not [string]::IsNullOrWhiteSpace($body)) {
+                      Set-Content -Path $notesFile -Value $body -Encoding UTF8
+                      $found = "true"
+                      Write-Host "Extracted changelog section for $tag ($($body.Length) chars)."
+                  }
+              }
+          }
+
+          if ($found -ne "true") {
+              Write-Host "No matching CHANGELOG.md section found for '$tag'; falling back to GitHub generated release notes."
+          }
+
+          "found=$found" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          "notes_file=$notesFile" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           files: |
             release_assets/*.dll
             release_assets/*.zip
-          generate_release_notes: true
+          body_path: ${{ steps.changelog.outputs.found == 'true' && steps.changelog.outputs.notes_file || '' }}
+          generate_release_notes: ${{ steps.changelog.outputs.found != 'true' }}

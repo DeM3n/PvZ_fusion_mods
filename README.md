@@ -12,7 +12,7 @@ Quality-of-life and balance mods for **Plants vs. Zombies Fusion** (built for **
 | **Older versions (< v4.1)** | **[v1.3.0](../../releases/tag/v1.3.0)** |
 
 > [!NOTE]
-> Previous releases stay available under **[Releases](../../releases)** — players on older game versions can download `v1.3.0` anytime.
+> Previous releases stay available under **[Releases](../../releases)** — players on older game versions can download `v1.3.0` anytime. See **[CHANGELOG.md](CHANGELOG.md)** for full release history.
 
 ---
 
