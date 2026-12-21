@@ -48,17 +48,21 @@ The documentation suite provides technical references for reverse engineering an
 This repository is structured as a multi-project solution (`../PvZ_fusion_mods.sln`) to maintain independent mod modules:
 
 * **[Charmatron Auto Feed (`src/CharmatronAutoFeed`)](../src/CharmatronAutoFeed/CharmatronAutoFeed.cs):**
-  * *Version:* 1.0.8 (Author: DeM3n).
+  * *Version:* 1.0.10 (Author: DeM3n).
   * *Description:* Automatically locates and feeds metallic items (e.g., buckets) to Charmatron (`UltimateHypno`) instances requiring charge.
-  * *Implementation:* Implements 4 Hz tick throttling, lifecycle null-checking, startup symbol self-check, and Modifier 19 detection to dynamically enforce Level 2 versus Level 3 saturation limits.
+  * *Implementation:* Implements 4 Hz tick throttling, lifecycle null-checking, startup symbol self-check, once-only compatibility circuit breaker, and Modifier 19 detection to dynamically enforce Level 2 versus Level 3 saturation limits.
 * **[UltimateBigChomper Fix (`src/UltimateBigChomperFix`)](../src/UltimateBigChomperFix/UltimateBigChomperFix.cs):**
-  * *Version:* 1.2.4 (Author: DeM3n).
+  * *Version:* 1.2.6 (Author: DeM3n).
   * *Description:* Fixes the bugged 2× range modifier, upgrades the 5×5 Lumos modifier to full-board, adds `+4000` base `maxHealth`, and adds an innate AoE devour heal/Cursed-cleanse/shield passive.
-  * *Implementation:* Uses Harmony `Prefix`/`Postfix` hooks on `PlantDataManager.Init`, `UltimateBigChomper.Chomp`, `BigChomper.ChompRange`, and `CreatePlant.AdjustLightLevel`, with startup hook self-checks.
+  * *Implementation:* Uses Harmony `Prefix`/`Postfix` hooks on `PlantDataManager.Init`, `UltimateBigChomper.Chomp`, `UltimateBigChomper.Tick`, `BigChomper.ChompRange`, and `CreatePlant.AdjustLightLevel`, with startup self-checks and per-feature compatibility circuit breakers.
 * **[Synergy Icon Preview (`src/SynergyIconPreview`)](../src/SynergyIconPreview/SynergyIconPreview.cs):**
-  * *Version:* 1.1.1 (Author: DeM3n).
+  * *Version:* 1.1.2 (Author: DeM3n).
   * *Description:* Replaces the default `EndoFlame` preview on all 11 Odyssey Synergy Modifiers (`AdvBuff 3000`–`3010`) with side-by-side live previews of both paired plants.
-  * *Implementation:* Hooks `TravelStoreWindow`, `AlmanacBuffMenu`, `TravelBuffOptionButton`, and `TravelLookBuff`, with automatic scale/bounds-based spacing and runtime combo-buff drift detection.
+  * *Implementation:* Hooks `TravelStoreWindow`, `AlmanacBuffMenu`, `TravelBuffOptionButton`, and `TravelLookBuff`, with automatic scale/bounds-based spacing, runtime combo-buff drift detection, and once-only compatibility guards.
+* **[Laser Pumpkin Omni Inherit (`src/LaserPumpkinOmniInherit`)](../src/LaserPumpkinOmniInherit/LaserPumpkinOmniInherit.cs):**
+  * *Version:* 1.2.3 (Author: DeM3n).
+  * *Description:* Lets Laser Pumpkin (`UltimatePumpkin`) and Chaser Pumpkin (`CherryUltimatePumpkin`) inherit Omni Pumpkin's (`IFVPumpkin`) Odyssey modifiers (Magnetic System count-as-2 and On-Entry Magnetic Shield + shield preservation on `Samer()`).
+  * *Implementation:* Hooks `MagnetSystem.MagnetSystemUpdate`, `TravelMgr.GetNormalBuff`/`RemoveNormalBuff`, `SuperPumpkin.Start`, `UltimatePumpkin.Samer`, and `Board.StartNextRound`, with once-only compatibility guards.
 
 ---
 

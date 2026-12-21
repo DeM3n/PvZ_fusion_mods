@@ -2,13 +2,14 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Runtime.CompilerServices;
 using System.Text;
 using HarmonyLib;
 using Il2Cpp;
 using MelonLoader;
 using UnityEngine;
 
-[assembly: MelonInfo(typeof(SynergyIconPreview.SynergyIconPreviewMod), "Synergy Icon Preview", "1.1.1", "DeM3n")]
+[assembly: MelonInfo(typeof(SynergyIconPreview.SynergyIconPreviewMod), "Synergy Icon Preview", "1.1.2", "DeM3n")]
 [assembly: MelonGame("LanPiaoPiao", "PlantsVsZombiesRH")]
 
 namespace SynergyIconPreview
@@ -22,7 +23,7 @@ namespace SynergyIconPreview
         private static MelonPreferences_Entry<float>? _offsetX;
         private static MelonPreferences_Entry<float>? _offsetY;
 
-        internal static bool IsEnabled => _enabled?.Value ?? true;
+        internal static bool IsEnabled => !_compatDisabled && (_enabled?.Value ?? true);
         internal static bool DumpComboBuffIds => _dumpComboBuffIds?.Value ?? false;
         internal static float PlantScale => _plantScale?.Value ?? 0.65f;
         internal static float OffsetX => _offsetX?.Value ?? 0.72f;
@@ -61,6 +62,7 @@ namespace SynergyIconPreview
         private static bool _isApplyingDualPreview;
         private static bool _hasDumpedComboBuffs;
         private static bool _hasCheckedComboDrift;
+        private static bool _compatDisabled;
         private static readonly HashSet<string> _loggedOnce = new();
 
         internal static void LogErrorOnce(string key, string message)
@@ -73,6 +75,29 @@ namespace SynergyIconPreview
         {
             if (_loggedOnce.Add(key))
                 MelonLogger.Warning($"[SynergyIconPreview] {message}");
+        }
+
+        internal static bool IsFatalCompatException(Exception ex)
+        {
+            for (Exception? cur = ex; cur != null; cur = cur.InnerException)
+            {
+                if (cur is MissingMemberException or TypeLoadException or BadImageFormatException or MethodAccessException or FieldAccessException)
+                    return true;
+            }
+            return false;
+        }
+
+        internal static void HandleException(string key, string context, Exception ex)
+        {
+            if (IsFatalCompatException(ex))
+            {
+                _compatDisabled = true;
+                LogErrorOnce($"compat_{key}", $"Disabled mod due to game version incompatibility in {context} ({ex.GetType().Name}): {ex.Message}");
+            }
+            else
+            {
+                LogErrorOnce(key, $"{context} error: {ex.Message}");
+            }
         }
 
         private void RunStartupSelfCheck()
@@ -100,9 +125,9 @@ namespace SynergyIconPreview
             CheckMethod(typeof(TravelLookBuff), nameof(TravelLookBuff.Clear));
 
             if (missing == 0)
-                LoggerInstance.Msg($"SynergyIconPreview v1.1.1 initialized (Game v{gameVer}, {ExactIdPairs.Count} synergy pairs, all 8 hooks verified).");
+                LoggerInstance.Msg($"SynergyIconPreview v1.1.2 initialized (Game v{gameVer}, {ExactIdPairs.Count} synergy pairs, all 8 hooks verified).");
             else
-                LoggerInstance.Warning($"SynergyIconPreview v1.1.1 initialized with {missing} missing hook(s) on Game v{gameVer} — game update may have changed UI classes.");
+                LoggerInstance.Warning($"SynergyIconPreview v1.1.2 initialized with {missing} missing hook(s) on Game v{gameVer} — game update may have changed UI classes.");
         }
 
         public override void OnInitializeMelon()
@@ -358,6 +383,41 @@ namespace SynergyIconPreview
         // =========================================================================
         // 1. Odyssey Shop: TravelStoreWindow (BaseWindow)
         // =========================================================================
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static void ApplyStoreDualPreviewCore(TravelStoreWindow instance, Il2CppSystem.Object buff)
+        {
+            int hostId = instance.GetInstanceID();
+            CleanupExtra(hostId);
+
+            if (!TryResolvePair(buff, out var left, out var right)) return;
+
+            _isApplyingDualPreview = true;
+            try
+            {
+                // Remove the default EndoFlame preview spawned by TravelStoreWindow.SetType
+                // because BaseWindow.SetPlant does not destroy the existing `show` object.
+                if (instance.show != null)
+                {
+                    instance.show.SetActive(false);
+                    UnityEngine.Object.Destroy(instance.show);
+                    instance.show = null;
+                }
+
+                var leftObj = instance.SetPlant(left);
+                if (leftObj == null) return;
+
+                instance.show = null;
+                ExtraPreviews[hostId] = leftObj;
+
+                var rightObj = instance.SetPlant(right);
+                PositionDualPlants(leftObj, rightObj);
+            }
+            finally
+            {
+                _isApplyingDualPreview = false;
+            }
+        }
+
         [HarmonyPatch(typeof(TravelStoreWindow), nameof(TravelStoreWindow.Clear))]
         private static class Patch_TravelStoreWindow_Clear
         {
@@ -375,40 +435,13 @@ namespace SynergyIconPreview
             {
                 if (!IsEnabled || _isApplyingDualPreview || __instance == null) return;
 
-                int hostId = __instance.GetInstanceID();
-                CleanupExtra(hostId);
-
-                if (!TryResolvePair(buff, out var left, out var right)) return;
-
                 try
                 {
-                    _isApplyingDualPreview = true;
-
-                    // Remove the default EndoFlame preview spawned by TravelStoreWindow.SetType
-                    // because BaseWindow.SetPlant does not destroy the existing `show` object.
-                    if (__instance.show != null)
-                    {
-                        __instance.show.SetActive(false);
-                        UnityEngine.Object.Destroy(__instance.show);
-                        __instance.show = null;
-                    }
-
-                    var leftObj = __instance.SetPlant(left);
-                    if (leftObj == null) return;
-
-                    __instance.show = null;
-                    ExtraPreviews[hostId] = leftObj;
-
-                    var rightObj = __instance.SetPlant(right);
-                    PositionDualPlants(leftObj, rightObj);
+                    ApplyStoreDualPreviewCore(__instance, buff);
                 }
                 catch (Exception ex)
                 {
-                    LogErrorOnce("store_settype", $"TravelStoreWindow.SetType error: {ex.Message}");
-                }
-                finally
-                {
-                    _isApplyingDualPreview = false;
+                    HandleException("store_settype", "TravelStoreWindow.SetType", ex);
                 }
             }
         }
@@ -416,15 +449,66 @@ namespace SynergyIconPreview
         // =========================================================================
         // 2. Almanac: AlmanacBuffMenu (InitComboBuffs dumper + OnCardClick preview)
         // =========================================================================
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static void HandleAlmanacInitCore(AlmanacBuffMenu instance)
+        {
+            CheckComboBuffDrift(instance);
+            DumpComboBuffsToFile(instance);
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static void ApplyAlmanacDualPreviewCore(AlmanacBuffMenu instance, AlmanacCardUI card)
+        {
+            int hostId = instance.GetInstanceID();
+            CleanupExtra(hostId);
+
+            if (instance.cardInfos == null || !instance.cardInfos.ContainsKey(card)) return;
+            var info = instance.cardInfos[card];
+            if (info == null) return;
+
+            if (!TryResolvePair(info.buff, out var left, out var right)) return;
+
+            _isApplyingDualPreview = true;
+            try
+            {
+                if (instance.tempShow != null)
+                {
+                    UnityEngine.Object.Destroy(instance.tempShow);
+                    instance.tempShow = null;
+                }
+
+                instance.SetPlant(instance.axis, left);
+                var leftObj = instance.tempShow;
+                if (leftObj == null) return;
+
+                instance.tempShow = null;
+                ExtraPreviews[hostId] = leftObj;
+
+                instance.SetPlant(instance.axis, right);
+                var rightObj = instance.tempShow;
+
+                PositionDualPlants(leftObj, rightObj, useAlmanacLocalScale: true);
+            }
+            finally
+            {
+                _isApplyingDualPreview = false;
+            }
+        }
+
         [HarmonyPatch(typeof(AlmanacBuffMenu), nameof(AlmanacBuffMenu.InitComboBuffs))]
         private static class Patch_AlmanacBuffMenu_InitComboBuffs
         {
             private static void Postfix(AlmanacBuffMenu __instance)
             {
-                if (__instance != null)
+                if (_compatDisabled || __instance == null) return;
+
+                try
                 {
-                    CheckComboBuffDrift(__instance);
-                    DumpComboBuffsToFile(__instance);
+                    HandleAlmanacInitCore(__instance);
+                }
+                catch (Exception ex)
+                {
+                    HandleException("almanac_init", "AlmanacBuffMenu.InitComboBuffs", ex);
                 }
             }
         }
@@ -436,44 +520,13 @@ namespace SynergyIconPreview
             {
                 if (!IsEnabled || _isApplyingDualPreview || __instance == null || card == null) return;
 
-                int hostId = __instance.GetInstanceID();
-                CleanupExtra(hostId);
-
-                if (__instance.cardInfos == null || !__instance.cardInfos.ContainsKey(card)) return;
-                var info = __instance.cardInfos[card];
-                if (info == null) return;
-
-                if (!TryResolvePair(info.buff, out var left, out var right)) return;
-
                 try
                 {
-                    _isApplyingDualPreview = true;
-
-                    if (__instance.tempShow != null)
-                    {
-                        UnityEngine.Object.Destroy(__instance.tempShow);
-                        __instance.tempShow = null;
-                    }
-
-                    __instance.SetPlant(__instance.axis, left);
-                    var leftObj = __instance.tempShow;
-                    if (leftObj == null) return;
-
-                    __instance.tempShow = null;
-                    ExtraPreviews[hostId] = leftObj;
-
-                    __instance.SetPlant(__instance.axis, right);
-                    var rightObj = __instance.tempShow;
-
-                    PositionDualPlants(leftObj, rightObj, useAlmanacLocalScale: true);
+                    ApplyAlmanacDualPreviewCore(__instance, card);
                 }
                 catch (Exception ex)
                 {
-                    LogErrorOnce("almanac_onclick", $"AlmanacBuffMenu.OnCardClick error: {ex.Message}");
-                }
-                finally
-                {
-                    _isApplyingDualPreview = false;
+                    HandleException("almanac_onclick", "AlmanacBuffMenu.OnCardClick", ex);
                 }
             }
         }
@@ -481,19 +534,17 @@ namespace SynergyIconPreview
         // =========================================================================
         // 3. In-game Pick Buff & Look Buff: TravelBuffOptionButton + TravelLookBuff
         // =========================================================================
-        private static void ApplyDualOptionButton(TravelBuffOptionButton? instance, Il2CppSystem.Object? buff)
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static void ApplyDualOptionButtonCore(TravelBuffOptionButton instance, Il2CppSystem.Object? buff)
         {
-            if (!IsEnabled || _isApplyingDualPreview || instance == null) return;
-
             int hostId = instance.GetInstanceID();
             CleanupExtra(hostId);
 
             if (!TryResolvePair(buff, out var left, out var right)) return;
 
+            _isApplyingDualPreview = true;
             try
             {
-                _isApplyingDualPreview = true;
-
                 if (instance.show != null)
                 {
                     UnityEngine.Object.Destroy(instance.show);
@@ -512,13 +563,23 @@ namespace SynergyIconPreview
 
                 PositionDualPlants(leftObj, rightObj);
             }
-            catch (Exception ex)
-            {
-                LogErrorOnce($"opt_setbuff_{instance.GetIl2CppType().Name}", $"{instance.GetIl2CppType().Name}.SetBuff error: {ex.Message}");
-            }
             finally
             {
                 _isApplyingDualPreview = false;
+            }
+        }
+
+        private static void ApplyDualOptionButton(TravelBuffOptionButton? instance, Il2CppSystem.Object? buff)
+        {
+            if (!IsEnabled || _isApplyingDualPreview || instance == null) return;
+
+            try
+            {
+                ApplyDualOptionButtonCore(instance, buff);
+            }
+            catch (Exception ex)
+            {
+                HandleException("opt_setbuff", "TravelBuffOptionButton.SetBuff", ex);
             }
         }
 

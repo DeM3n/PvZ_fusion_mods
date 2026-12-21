@@ -1,12 +1,13 @@
 #nullable enable
 using System;
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 using HarmonyLib;
 using MelonLoader;
 using Il2Cpp;
 using UnityEngine;
 
-[assembly: MelonInfo(typeof(PvZMod.CharmatronAutoFeedMod), "CharmatronAutoFeedMetalObject", "1.0.8", "DeM3n")]
+[assembly: MelonInfo(typeof(PvZMod.CharmatronAutoFeedMod), "CharmatronAutoFeedMetalObject", "1.0.10", "DeM3n")]
 [assembly: MelonGame(null, null)]
 
 namespace PvZMod
@@ -18,11 +19,22 @@ namespace PvZMod
         private bool cachedHasStrongMod = false;
         private PlantType resolvedHypnoType = PlantType.UltimateHypno;
         private readonly HashSet<string> loggedOnce = new();
+        private bool compatDisabled = false;
 
         private void LogErrorOnce(string key, string message)
         {
             if (loggedOnce.Add(key))
                 LoggerInstance.Error($"[CharmatronAutoFeed] {message}");
+        }
+
+        private static bool IsFatalCompatException(Exception ex)
+        {
+            for (Exception? cur = ex; cur != null; cur = cur.InnerException)
+            {
+                if (cur is MissingMemberException or TypeLoadException or BadImageFormatException or MethodAccessException or FieldAccessException)
+                    return true;
+            }
+            return false;
         }
 
         private void RunStartupSelfCheck()
@@ -31,6 +43,7 @@ namespace PvZMod
             try { gameVer = Application.version; } catch { }
 
             int missing = 0;
+            if (AccessTools.Property(typeof(BoardEntity), nameof(BoardEntity.plants)) == null) { missing++; LoggerInstance.Error($"[COMPAT BROKEN] Missing BoardEntity.plants (Game v{gameVer})"); }
             if (AccessTools.Property(typeof(UltimateHypno), nameof(UltimateHypno.mag2)) == null) { missing++; LoggerInstance.Error($"[COMPAT BROKEN] Missing UltimateHypno.mag2 (Game v{gameVer})"); }
             if (AccessTools.Property(typeof(UltimateHypno), nameof(UltimateHypno.mag3)) == null) { missing++; LoggerInstance.Error($"[COMPAT BROKEN] Missing UltimateHypno.mag3 (Game v{gameVer})"); }
             if (AccessTools.Method(typeof(UltimateHypno), nameof(UltimateHypno.UseItem)) == null) { missing++; LoggerInstance.Error($"[COMPAT BROKEN] Missing UltimateHypno.UseItem (Game v{gameVer})"); }
@@ -38,9 +51,9 @@ namespace PvZMod
             if (AccessTools.Method(typeof(TravelMgr), nameof(TravelMgr.StrongUltiPlantBuffUnlock)) == null) { missing++; LoggerInstance.Error($"[COMPAT BROKEN] Missing TravelMgr.StrongUltiPlantBuffUnlock (Game v{gameVer})"); }
 
             if (missing == 0)
-                LoggerInstance.Msg($"Charmatron Auto Feed Mod v1.0.8 initialized (Game v{gameVer}, PlantType={resolvedHypnoType}, all 5 symbols verified).");
+                LoggerInstance.Msg($"Charmatron Auto Feed Mod v1.0.10 initialized (Game v{gameVer}, PlantType={resolvedHypnoType}, all 6 symbols verified).");
             else
-                LoggerInstance.Warning($"Charmatron Auto Feed Mod v1.0.8 initialized with {missing} missing symbol(s) on Game v{gameVer}.");
+                LoggerInstance.Warning($"Charmatron Auto Feed Mod v1.0.10 initialized with {missing} missing symbol(s) on Game v{gameVer}.");
         }
 
         public override void OnInitializeMelon()
@@ -81,6 +94,27 @@ namespace PvZMod
 
         public override void OnUpdate()
         {
+            if (compatDisabled)
+                return;
+
+            try
+            {
+                OnUpdateCore();
+            }
+            catch (Exception ex) when (IsFatalCompatException(ex))
+            {
+                compatDisabled = true;
+                LogErrorOnce("compat_fatal_onupdate", $"Disabled mod due to game version incompatibility ({ex.GetType().Name}): {ex.Message}");
+            }
+            catch (Exception ex)
+            {
+                LogErrorOnce("onupdate_error", $"OnUpdate error: {ex.Message}");
+            }
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private void OnUpdateCore()
+        {
             var board = Board.Instance;
             if (board == null || board.boardEntity == null)
                 return;
@@ -102,7 +136,7 @@ namespace PvZMod
 
             scanTimer = 0f;
 
-            var plantList = board.boardEntity.plantArray;
+            var plantList = board.boardEntity.plants;
             if (plantList == null || plantList.Count == 0)
                 return;
 

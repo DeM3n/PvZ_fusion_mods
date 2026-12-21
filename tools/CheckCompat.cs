@@ -98,6 +98,7 @@ public static class CheckCompat
 
         // 1. CharmatronAutoFeed
         Console.WriteLine("\n[1] CharmatronAutoFeed");
+        RequireProp("CharmatronAutoFeed", "BoardEntity", "plants");
         RequirePlantType("CharmatronAutoFeed", "UltimateHypno");
         RequireProp("CharmatronAutoFeed", "UltimateHypno", "mag2");
         RequireProp("CharmatronAutoFeed", "UltimateHypno", "mag3");
@@ -116,7 +117,7 @@ public static class CheckCompat
         RequireMethod("UltimateBigChomperFix", "PlantDataManager", "GetPlantData");
         RequireMethod("UltimateBigChomperFix", "UltimateBigChomper", "Chomp");
         RequireMethod("UltimateBigChomperFix", "UltimateBigChomper", "Awake");
-        RequireMethod("UltimateBigChomperFix", "UltimateBigChomper", "Update");
+        RequireMethod("UltimateBigChomperFix", "UltimateBigChomper", "Tick");
         RequireMethod("UltimateBigChomperFix", "UltimateBigChomper", "OnMove");
         RequireProp("UltimateBigChomperFix", "BigChomper", "ChompRange");
         RequireMethod("UltimateBigChomperFix", "CreatePlant", "AdjustLightLevel");
@@ -161,6 +162,7 @@ public static class CheckCompat
 
         // 4. LaserPumpkinOmniInherit
         Console.WriteLine("\n[4] LaserPumpkinOmniInherit");
+        RequireProp("LaserPumpkinOmniInherit", "BoardEntity", "plants");
         RequirePlantType("LaserPumpkinOmniInherit", "IFVPumpkin");
         RequirePlantType("LaserPumpkinOmniInherit", "UltimatePumpkin");
         RequirePlantType("LaserPumpkinOmniInherit", "CherryUltimatePumpkin");

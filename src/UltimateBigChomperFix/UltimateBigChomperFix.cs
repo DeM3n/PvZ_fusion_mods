@@ -1,12 +1,13 @@
 #nullable enable
 using System;
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 using HarmonyLib;
 using Il2Cpp;
 using MelonLoader;
 using UnityEngine;
 
-[assembly: MelonInfo(typeof(PvZMod.UltimateBigChomperFixMod), "UltimateBigChomperFix", "1.2.4", "DeM3n")]
+[assembly: MelonInfo(typeof(PvZMod.UltimateBigChomperFixMod), "UltimateBigChomperFix", "1.2.6", "DeM3n")]
 [assembly: MelonGame(null, null)]
 
 namespace PvZMod
@@ -24,11 +25,25 @@ namespace PvZMod
         private static readonly HashSet<string> loggedOnce = new();
         private static bool loggedRangeActiveThisScene = false;
         private static bool loggedModifierStateThisScene = false;
+        private static bool baseHpCompatDisabled = false;
+        private static bool devourHealCompatDisabled = false;
+        private static bool rangeCompatDisabled = false;
+        private static bool lumosCompatDisabled = false;
 
         internal static void LogErrorOnce(string key, string message)
         {
             if (loggedOnce.Add(key))
                 MelonLogger.Error($"[UltimateBigChomperFix] {message}");
+        }
+
+        internal static bool IsFatalCompatException(Exception ex)
+        {
+            for (Exception? cur = ex; cur != null; cur = cur.InnerException)
+            {
+                if (cur is MissingMemberException or TypeLoadException or BadImageFormatException or MethodAccessException or FieldAccessException)
+                    return true;
+            }
+            return false;
         }
 
         private void RunStartupSelfCheck()
@@ -50,8 +65,13 @@ namespace PvZMod
             CheckMethod(typeof(UltimateBigChomper), nameof(UltimateBigChomper.Chomp));
             CheckMethod(typeof(CreatePlant), nameof(CreatePlant.AdjustLightLevel));
             CheckMethod(typeof(UltimateBigChomper), nameof(UltimateBigChomper.Awake));
-            CheckMethod(typeof(UltimateBigChomper), nameof(UltimateBigChomper.Update));
+            CheckMethod(typeof(UltimateBigChomper), nameof(UltimateBigChomper.Tick));
             CheckMethod(typeof(UltimateBigChomper), nameof(UltimateBigChomper.OnMove));
+            if (AccessTools.Property(typeof(BoardEntity), nameof(BoardEntity.plants)) == null)
+            {
+                missing++;
+                MelonLogger.Error($"[UltimateBigChomperFix][COMPAT BROKEN] Missing property: BoardEntity.plants (Game v{gameVer})");
+            }
             if (AccessTools.PropertyGetter(typeof(BigChomper), nameof(BigChomper.ChompRange)) == null)
             {
                 missing++;
@@ -59,9 +79,9 @@ namespace PvZMod
             }
 
             if (missing == 0)
-                LoggerInstance.Msg($"UltimateBigChomperFix v1.2.4 initialized (Game v{gameVer}, PlantType={resolvedType}, BonusHP=+{BonusMaxHealth}, RangeMult={RangeMultiplier}x, FullBoardLumos={FullBoardLumosEnabled}, DevourHealScale={DevourHealScale}, all 7 hooks verified).");
+                LoggerInstance.Msg($"UltimateBigChomperFix v1.2.6 initialized (Game v{gameVer}, PlantType={resolvedType}, BonusHP=+{BonusMaxHealth}, RangeMult={RangeMultiplier}x, FullBoardLumos={FullBoardLumosEnabled}, DevourHealScale={DevourHealScale}, all 8 symbols verified).");
             else
-                LoggerInstance.Warning($"UltimateBigChomperFix v1.2.4 initialized with {missing} missing hook(s) on Game v{gameVer}.");
+                LoggerInstance.Warning($"UltimateBigChomperFix v1.2.6 initialized with {missing} missing symbol(s) on Game v{gameVer}.");
         }
 
         private static MelonPreferences_Category? prefsCategory;
@@ -125,135 +145,163 @@ namespace PvZMod
 
         internal static void ApplyBaseHealthBuff()
         {
+            if (baseHpCompatDisabled)
+                return;
+
             try
             {
-                int bonus = BonusMaxHealth;
-                if (bonus == 0)
-                    return;
-
-                PlantDataManager.PlantData? defaultData = null;
-                var defaults = PlantDataManager.PlantData_Default;
-                if (defaults != null && defaults.ContainsKey(resolvedType))
-                {
-                    defaultData = defaults[resolvedType];
-                }
-
-                var currentData = PlantDataManager.GetPlantData(resolvedType);
-                var source = defaultData ?? currentData;
-                if (source == null)
-                    return;
-
-                if (capturedOriginalMaxHealth == null)
-                {
-                    capturedOriginalMaxHealth = source.maxHealth;
-                }
-
-                int targetMaxHealth = Math.Max(1, capturedOriginalMaxHealth.Value + bonus);
-
-                bool changed = false;
-                if (defaultData != null && defaultData.maxHealth != targetMaxHealth)
-                {
-                    defaultData.maxHealth = targetMaxHealth;
-                    changed = true;
-                }
-
-                if (currentData != null && !ReferenceEquals(currentData, defaultData) && currentData.maxHealth != targetMaxHealth)
-                {
-                    currentData.maxHealth = targetMaxHealth;
-                    changed = true;
-                }
-
-                if (changed)
-                {
-                    MelonLogger.Msg($"[UltimateBigChomperFix] Base maxHealth set to {targetMaxHealth} (original {capturedOriginalMaxHealth.Value} + {bonus}).");
-                }
+                ApplyBaseHealthBuffCore();
+            }
+            catch (Exception ex) when (IsFatalCompatException(ex))
+            {
+                baseHpCompatDisabled = true;
+                LogErrorOnce("compat_base_hp", $"Disabled BaseMaxHealth buff due to game incompatibility ({ex.GetType().Name}): {ex.Message}");
             }
             catch (Exception ex)
             {
-                MelonLogger.Error($"[UltimateBigChomperFix] Failed to apply base maxHealth buff: {ex.Message}");
+                LogErrorOnce("base_hp_err", $"Failed to apply base maxHealth buff: {ex.Message}");
+            }
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static void ApplyBaseHealthBuffCore()
+        {
+            int bonus = BonusMaxHealth;
+            if (bonus == 0)
+                return;
+
+            PlantDataManager.PlantData? defaultData = null;
+            var defaults = PlantDataManager.PlantData_Default;
+            if (defaults != null && defaults.ContainsKey(resolvedType))
+            {
+                defaultData = defaults[resolvedType];
+            }
+
+            var currentData = PlantDataManager.GetPlantData(resolvedType);
+            var source = defaultData ?? currentData;
+            if (source == null)
+                return;
+
+            if (capturedOriginalMaxHealth == null)
+            {
+                capturedOriginalMaxHealth = source.maxHealth;
+            }
+
+            int targetMaxHealth = Math.Max(1, capturedOriginalMaxHealth.Value + bonus);
+
+            bool changed = false;
+            if (defaultData != null && defaultData.maxHealth != targetMaxHealth)
+            {
+                defaultData.maxHealth = targetMaxHealth;
+                changed = true;
+            }
+
+            if (currentData != null && !ReferenceEquals(currentData, defaultData) && currentData.maxHealth != targetMaxHealth)
+            {
+                currentData.maxHealth = targetMaxHealth;
+                changed = true;
+            }
+
+            if (changed)
+            {
+                MelonLogger.Msg($"[UltimateBigChomperFix] Base maxHealth set to {targetMaxHealth} (original {capturedOriginalMaxHealth.Value} + {bonus}).");
             }
         }
 
         internal static void ApplyDevourHealAndShield(UltimateBigChomper chomper, long swallowedZombieHp)
         {
+            if (devourHealCompatDisabled)
+                return;
+
             try
             {
-                if (swallowedZombieHp <= 0)
-                    return;
-
-                int healAmount = (int)Math.Round(swallowedZombieHp * DevourHealScale);
-                if (healAmount <= 0)
-                    return;
-
-                var board = Board.Instance;
-                if (!IsValidIl2CppObject(board) || !IsValidIl2CppObject(board.boardEntity))
-                    return;
-
-                var plants = board.boardEntity.plantArray;
-                if (plants == null || plants.Count == 0)
-                    return;
-
-                int centerCol = chomper.thePlantColumn;
-                int centerRow = chomper.thePlantRow;
-                int radius = DevourHealGridRadius;
-                // Titan occupies 2 tiles horizontally: (centerCol, centerRow) and (centerCol + 1, centerRow)
-                int minCol = centerCol - radius;
-                int maxCol = centerCol + radius + 1;
-                int minRow = centerRow - radius;
-                int maxRow = centerRow + radius;
-                float shieldRatio = Math.Max(0f, OverhealToShieldRatio);
-
-                for (int i = 0; i < plants.Count; i++)
-                {
-                    var plant = plants[i];
-                    if (!IsValidIl2CppObject(plant) || plant.dying || plant.waitingDestory)
-                        continue;
-
-                    if (plant.thePlantColumn < minCol || plant.thePlantColumn > maxCol ||
-                        plant.thePlantRow < minRow || plant.thePlantRow > maxRow)
-                        continue;
-
-                    int hpBefore = plant.thePlantHealth;
-                    int curseBefore = plant.shootingCurse;
-                    int shieldBefore = plant.theShieldHealth;
-
-                    // Always invoke Recover first so vanilla Cursed (shootingCurse) cleansing runs even at full HP
-                    bool showHealParticle = hpBefore < plant.thePlantMaxHealth || curseBefore > 0;
-                    plant.Recover(healAmount, DamageType.Normal, showHealParticle, false);
-
-                    // Do not convert to shield if the plant is still Cursed after Recover
-                    if (plant.shootingCurse > 0)
-                        continue;
-
-                    int hpRestored = Math.Max(0, plant.thePlantHealth - hpBefore);
-                    int curseReduced = Math.Max(0, curseBefore - plant.shootingCurse);
-                    int shieldAddedByRecover = Math.Max(0, plant.theShieldHealth - shieldBefore);
-                    int overflow = Math.Max(0, healAmount - hpRestored - curseReduced - shieldAddedByRecover);
-
-                    if (overflow > 0 && shieldRatio > 0f)
-                    {
-                        int shieldCap = plant.thePlantMaxHealth / 2;
-                        int shieldRoom = Math.Max(0, shieldCap - plant.theShieldHealth);
-                        if (shieldRoom > 0)
-                        {
-                            int shieldGain = (int)Math.Round(overflow * shieldRatio);
-                            int actualShield = Math.Min(shieldGain, shieldRoom);
-                            if (actualShield > 0)
-                            {
-                                plant.GetShield(actualShield);
-                                if (plant.theShieldHealth > shieldCap)
-                                {
-                                    plant.theShieldHealth = shieldCap;
-                                }
-                                plant.UpdateText();
-                            }
-                        }
-                    }
-                }
+                ApplyDevourHealAndShieldCore(chomper, swallowedZombieHp);
+            }
+            catch (Exception ex) when (IsFatalCompatException(ex))
+            {
+                devourHealCompatDisabled = true;
+                LogErrorOnce("compat_devour_heal", $"Disabled Devour Heal/Shield due to game incompatibility ({ex.GetType().Name}): {ex.Message}");
             }
             catch (Exception ex)
             {
-                MelonLogger.Error($"[UltimateBigChomperFix] Devour heal/shield error: {ex.Message}");
+                LogErrorOnce("devour_heal_err", $"Devour heal/shield error: {ex.Message}");
+            }
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static void ApplyDevourHealAndShieldCore(UltimateBigChomper chomper, long swallowedZombieHp)
+        {
+            if (swallowedZombieHp <= 0)
+                return;
+
+            int healAmount = (int)Math.Round(swallowedZombieHp * DevourHealScale);
+            if (healAmount <= 0)
+                return;
+
+            var board = Board.Instance;
+            if (!IsValidIl2CppObject(board) || !IsValidIl2CppObject(board.boardEntity))
+                return;
+
+            var plants = board.boardEntity.plants;
+            if (plants == null || plants.Count == 0)
+                return;
+
+            int centerCol = chomper.thePlantColumn;
+            int centerRow = chomper.thePlantRow;
+            int radius = DevourHealGridRadius;
+            // Titan occupies 2 tiles horizontally: (centerCol, centerRow) and (centerCol + 1, centerRow)
+            int minCol = centerCol - radius;
+            int maxCol = centerCol + radius + 1;
+            int minRow = centerRow - radius;
+            int maxRow = centerRow + radius;
+            float shieldRatio = Math.Max(0f, OverhealToShieldRatio);
+
+            for (int i = 0; i < plants.Count; i++)
+            {
+                var plant = plants[i];
+                if (!IsValidIl2CppObject(plant) || plant.dying || plant.waitingDestory)
+                    continue;
+
+                if (plant.thePlantColumn < minCol || plant.thePlantColumn > maxCol ||
+                    plant.thePlantRow < minRow || plant.thePlantRow > maxRow)
+                    continue;
+
+                int hpBefore = plant.thePlantHealth;
+                int curseBefore = plant.shootingCurse;
+                int shieldBefore = plant.theShieldHealth;
+
+                // Always invoke Recover first so vanilla Cursed (shootingCurse) cleansing runs even at full HP
+                bool showHealParticle = hpBefore < plant.thePlantMaxHealth || curseBefore > 0;
+                plant.Recover(healAmount, DamageType.Normal, showHealParticle, false);
+
+                // Do not convert to shield if the plant is still Cursed after Recover
+                if (plant.shootingCurse > 0)
+                    continue;
+
+                int hpRestored = Math.Max(0, plant.thePlantHealth - hpBefore);
+                int curseReduced = Math.Max(0, curseBefore - plant.shootingCurse);
+                int shieldAddedByRecover = Math.Max(0, plant.theShieldHealth - shieldBefore);
+                int overflow = Math.Max(0, healAmount - hpRestored - curseReduced - shieldAddedByRecover);
+
+                if (overflow > 0 && shieldRatio > 0f)
+                {
+                    int shieldCap = plant.thePlantMaxHealth / 2;
+                    int shieldRoom = Math.Max(0, shieldCap - plant.theShieldHealth);
+                    if (shieldRoom > 0)
+                    {
+                        int shieldGain = (int)Math.Round(overflow * shieldRatio);
+                        int actualShield = Math.Min(shieldGain, shieldRoom);
+                        if (actualShield > 0)
+                        {
+                            plant.GetShield(actualShield);
+                            if (plant.theShieldHealth > shieldCap)
+                            {
+                                plant.theShieldHealth = shieldCap;
+                            }
+                            plant.UpdateText();
+                        }
+                    }
+                }
             }
         }
 
@@ -276,7 +324,7 @@ namespace PvZMod
                 if (!IsValidIl2CppObject(board) || !IsValidIl2CppObject(board.boardEntity))
                     return false;
 
-                var plants = board.boardEntity.plantArray;
+                var plants = board.boardEntity.plants;
                 if (plants == null)
                     return false;
 
@@ -403,27 +451,115 @@ namespace PvZMod
 
         internal static void ScaleChompRangeResult(BigChomper instance, ref float result)
         {
+            if (rangeCompatDisabled)
+                return;
+
             try
             {
-                if (!IsValidIl2CppObject(instance) || instance.TryCast<UltimateBigChomper>() == null)
-                    return;
-
-                if (IsRangeModifierActive())
-                {
-                    float orig = result;
-                    result *= RangeMultiplier;
-
-                    if (!loggedRangeActiveThisScene)
-                    {
-                        loggedRangeActiveThisScene = true;
-                        MelonLogger.Msg($"BigChomper.get_ChompRange scaled -> orig={orig:F2}, result={result:F2} ({RangeMultiplier:F2}x)");
-                    }
-                }
+                ScaleChompRangeResultCore(instance, ref result);
+            }
+            catch (Exception ex) when (IsFatalCompatException(ex))
+            {
+                rangeCompatDisabled = true;
+                LogErrorOnce("compat_range_scale", $"Disabled ChompRange scaling due to game incompatibility ({ex.GetType().Name}): {ex.Message}");
             }
             catch (Exception ex)
             {
                 LogErrorOnce("range_scale", $"BigChomper.get_ChompRange Postfix error: {ex.Message}");
             }
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static void ScaleChompRangeResultCore(BigChomper instance, ref float result)
+        {
+            if (!IsValidIl2CppObject(instance) || instance.TryCast<UltimateBigChomper>() == null)
+                return;
+
+            if (IsRangeModifierActive())
+            {
+                float orig = result;
+                result *= RangeMultiplier;
+
+                if (!loggedRangeActiveThisScene)
+                {
+                    loggedRangeActiveThisScene = true;
+                    MelonLogger.Msg($"BigChomper.get_ChompRange scaled -> orig={orig:F2}, result={result:F2} ({RangeMultiplier:F2}x)");
+                }
+            }
+        }
+
+        internal static void HandleAdjustLightLevel(int boxX, int boxY, int level, ref int range)
+        {
+            if (lumosCompatDisabled)
+                return;
+
+            try
+            {
+                HandleAdjustLightLevelCore(boxX, boxY, level, ref range);
+            }
+            catch (Exception ex) when (IsFatalCompatException(ex))
+            {
+                lumosCompatDisabled = true;
+                LogErrorOnce("compat_lumos", $"Disabled Full-Board Lumos due to game incompatibility ({ex.GetType().Name}): {ex.Message}");
+            }
+            catch (Exception ex)
+            {
+                LogErrorOnce("adjust_light_err", $"AdjustLightLevel Prefix error: {ex.Message}");
+            }
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static void HandleAdjustLightLevelCore(int boxX, int boxY, int level, ref int range)
+        {
+            if (ShouldExpandLightLevel(boxX, boxY, level, range))
+            {
+                int fullBoardRange = GetFullBoardRange();
+                if (range < fullBoardRange)
+                {
+                    range = fullBoardRange;
+                }
+            }
+        }
+
+        internal static long CaptureSwallowedZombieHp(UltimateBigChomper chomper, Zombie zombie)
+        {
+            if (devourHealCompatDisabled || !DevourHealEnabled)
+                return 0;
+
+            try
+            {
+                return CaptureSwallowedZombieHpCore(chomper, zombie);
+            }
+            catch (Exception ex) when (IsFatalCompatException(ex))
+            {
+                devourHealCompatDisabled = true;
+                LogErrorOnce("compat_chomp_prefix", $"Disabled Devour Heal/Shield due to game incompatibility ({ex.GetType().Name}): {ex.Message}");
+                return 0;
+            }
+            catch (Exception ex)
+            {
+                LogErrorOnce("chomp_prefix_err", $"Chomp Prefix error: {ex.Message}");
+                return 0;
+            }
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static long CaptureSwallowedZombieHpCore(UltimateBigChomper chomper, Zombie zombie)
+        {
+            if (!IsValidIl2CppObject(chomper) || !IsValidIl2CppObject(zombie))
+                return 0;
+
+            // Only trigger devour heal for zombies that can actually be swallowed (exclude bosses)
+            if (chomper.CheckBoss(zombie))
+                return 0;
+
+            long hp = zombie.CurrentAllHealth;
+            if (hp <= 0)
+                hp = zombie.theHealth;
+            if (hp <= 0)
+                hp = zombie.theMaxHealth;
+
+            return hp;
         }
 
         internal static int GetFullBoardRange()
@@ -463,48 +599,16 @@ namespace PvZMod
         [HarmonyPrefix]
         private static void Prefix(UltimateBigChomper __instance, Zombie zombie, out long __state)
         {
-            __state = 0;
-            try
-            {
-                if (!UltimateBigChomperFixMod.DevourHealEnabled ||
-                    !UltimateBigChomperFixMod.IsValidIl2CppObject(__instance) ||
-                    !UltimateBigChomperFixMod.IsValidIl2CppObject(zombie))
-                    return;
-
-                // Only trigger devour heal for zombies that can actually be swallowed (exclude bosses)
-                if (__instance.CheckBoss(zombie))
-                    return;
-
-                long hp = zombie.CurrentAllHealth;
-                if (hp <= 0)
-                    hp = zombie.theHealth;
-                if (hp <= 0)
-                    hp = zombie.theMaxHealth;
-
-                __state = hp;
-            }
-            catch (Exception ex)
-            {
-                MelonLogger.Error($"[UltimateBigChomperFix] Chomp Prefix error: {ex.Message}");
-            }
+            __state = UltimateBigChomperFixMod.CaptureSwallowedZombieHp(__instance, zombie);
         }
 
         [HarmonyPostfix]
         private static void Postfix(UltimateBigChomper __instance, long __state)
         {
-            try
-            {
-                if (__state <= 0 ||
-                    !UltimateBigChomperFixMod.DevourHealEnabled ||
-                    !UltimateBigChomperFixMod.IsValidIl2CppObject(__instance))
-                    return;
+            if (__state <= 0 || !UltimateBigChomperFixMod.DevourHealEnabled)
+                return;
 
-                UltimateBigChomperFixMod.ApplyDevourHealAndShield(__instance, __state);
-            }
-            catch (Exception ex)
-            {
-                MelonLogger.Error($"[UltimateBigChomperFix] Chomp Postfix error: {ex.Message}");
-            }
+            UltimateBigChomperFixMod.ApplyDevourHealAndShield(__instance, __state);
         }
     }
 
@@ -533,21 +637,7 @@ namespace PvZMod
         [HarmonyPrefix]
         private static void Prefix(int boxX, int boxY, int level, ref int range)
         {
-            try
-            {
-                if (UltimateBigChomperFixMod.ShouldExpandLightLevel(boxX, boxY, level, range))
-                {
-                    int fullBoardRange = UltimateBigChomperFixMod.GetFullBoardRange();
-                    if (range < fullBoardRange)
-                    {
-                        range = fullBoardRange;
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
-                MelonLogger.Error($"[UltimateBigChomperFix] AdjustLightLevel Prefix error: {ex.Message}");
-            }
+            UltimateBigChomperFixMod.HandleAdjustLightLevel(boxX, boxY, level, ref range);
         }
     }
 
@@ -563,8 +653,8 @@ namespace PvZMod
         private static void Postfix() => UltimateBigChomperFixMod.ExitContext();
     }
 
-    [HarmonyPatch(typeof(UltimateBigChomper), nameof(UltimateBigChomper.Update))]
-    internal static class UltimateBigChomperUpdateContextPatch
+    [HarmonyPatch(typeof(UltimateBigChomper), nameof(UltimateBigChomper.Tick))]
+    internal static class UltimateBigChomperTickContextPatch
     {
         [HarmonyPrefix]
         private static void Prefix() => UltimateBigChomperFixMod.EnterContext();

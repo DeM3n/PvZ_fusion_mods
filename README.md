@@ -4,6 +4,18 @@ Quality-of-life and balance mods for **Plants vs. Zombies Fusion** (built for **
 
 ---
 
+## Compatibility
+
+| PvZ Fusion Version | Recommended Mod Release |
+| :--- | :--- |
+| **v4.1+** | **[Latest Release](../../releases/latest)** (`v1.4.0+`) |
+| **Older versions (< v4.1)** | **[v1.3.0](../../releases/tag/v1.3.0)** |
+
+> [!NOTE]
+> Previous releases stay available under **[Releases](../../releases)** — players on older game versions can download `v1.3.0` anytime.
+
+---
+
 ## How to Install
 
 1. Make sure **MelonLoader** is installed in your Plants vs. Zombies Fusion game folder.
@@ -18,7 +30,7 @@ Quality-of-life and balance mods for **Plants vs. Zombies Fusion** (built for **
 
 ## Available Mods
 
-### 1. Titan Angler Maw Fix & Rework (`UltimateBigChomperFix.dll` — v1.2.4)
+### 1. Titan Angler Maw Fix & Rework (`UltimateBigChomperFix.dll` — v1.2.6)
 
 Reworks **Titan Angler Maw** *(Tyrannoflora Lux)* so it plays like a real 2-tile frontline Titan instead of a fragile gimmick plant:
 
@@ -43,14 +55,14 @@ Reworks **Titan Angler Maw** *(Tyrannoflora Lux)* so it plays like a real 2-tile
 
 ---
 
-### 2. Charmatron Auto Feed (`CharmatronAutoFeedMetalObject.dll` — v1.0.8)
+### 2. Charmatron Auto Feed (`CharmatronAutoFeedMetalObject.dll` — v1.0.10)
 
 * **Automatic Bucket Feeding:** Automatically collects dropped metallic buckets and helmets on the lawn and feeds them to **Charmatron** (and **Charmatron Pumpkin**) whenever they need charge.
 * **Smart Charge Cap:** Stops at **Level 2** by default, and automatically upgrades to **Level 3** once its Odyssey modifier is unlocked.
 
 ---
 
-### 3. Synergy Icon Preview (`SynergyIconPreview.dll` — v1.1.1)
+### 3. Synergy Icon Preview (`SynergyIconPreview.dll` — v1.1.2)
 
 Replaces the generic placeholder **EndoFlame** preview on **Odyssey Synergy Modifiers** with a side-by-side live preview of **both paired plants** required by each synergy:
 
@@ -71,7 +83,7 @@ Replaces the generic placeholder **EndoFlame** preview on **Odyssey Synergy Modi
 
 ---
 
-### 4. Laser Pumpkin Omni Inherit (`LaserPumpkinOmniInherit.dll` — v1.2.1)
+### 4. Laser Pumpkin Omni Inherit (`LaserPumpkinOmniInherit.dll` — v1.2.3)
 
 **Laser Pumpkin** (`UltimatePumpkin`) and **Chaser Pumpkin** (`CherryUltimatePumpkin`) inherit both of **Omni Pumpkin**'s (`IFVPumpkin` / *多功能南瓜*) Odyssey modifiers:
 

@@ -1,12 +1,13 @@
 #nullable enable
 using System;
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 using HarmonyLib;
 using Il2Cpp;
 using MelonLoader;
 using UnityEngine;
 
-[assembly: MelonInfo(typeof(PvZMod.LaserPumpkinOmniInheritMod), "LaserPumpkinOmniInherit", "1.2.1", "DeM3n")]
+[assembly: MelonInfo(typeof(PvZMod.LaserPumpkinOmniInheritMod), "LaserPumpkinOmniInherit", "1.2.3", "DeM3n")]
 [assembly: MelonGame(null, null)]
 
 namespace PvZMod
@@ -42,11 +43,13 @@ namespace PvZMod
         private static readonly List<(Plant plant, IntPtr ptr, float readyAt)> pendingEntryShields = new();
         private static readonly HashSet<IntPtr> handledEntryPtrs = new();
         private static readonly HashSet<string> loggedOnce = new();
+        private static readonly HashSet<string> loggedErrorsOnce = new();
+        private static bool compatDisabled;
 
         private static List<(int col, int row, int shield)>? samerOmniSnapshots;
         private static HashSet<IntPtr>? samerExistingTargetPtrs;
 
-        internal static bool Enabled => prefEnabled?.Value ?? true;
+        internal static bool Enabled => !compatDisabled && (prefEnabled?.Value ?? true);
         internal static bool IsValid(Il2CppInterop.Runtime.InteropTypes.Il2CppObjectBase? obj)
             => !ReferenceEquals(obj, null) && obj.Pointer != IntPtr.Zero;
 
@@ -57,6 +60,35 @@ namespace PvZMod
         {
             if (loggedOnce.Add(key))
                 log?.Msg(msg);
+        }
+
+        private static void LogErrorOnce(string key, string msg)
+        {
+            if (loggedErrorsOnce.Add(key))
+                log?.Error($"[LaserPumpkinOmniInherit] {msg}");
+        }
+
+        private static bool IsFatalCompatException(Exception ex)
+        {
+            for (Exception? cur = ex; cur != null; cur = cur.InnerException)
+            {
+                if (cur is MissingMemberException or TypeLoadException or BadImageFormatException or MethodAccessException or FieldAccessException)
+                    return true;
+            }
+            return false;
+        }
+
+        private static void HandleException(string key, string context, Exception ex)
+        {
+            if (IsFatalCompatException(ex))
+            {
+                compatDisabled = true;
+                LogErrorOnce($"compat_{key}", $"Disabled mod due to game version incompatibility in {context} ({ex.GetType().Name}): {ex.Message}");
+            }
+            else
+            {
+                LogErrorOnce(key, $"{context} error: {ex.Message}");
+            }
         }
 
         public override void OnInitializeMelon()
@@ -73,7 +105,7 @@ namespace PvZMod
             prefMagnetBuffId = cfg.CreateEntry("OmniMagnetCountBuffId", -1, "Override AdvBuff ID for count-as-2 (-1 = auto)");
             prefShieldBuffId = cfg.CreateEntry("OmniShieldBuffId", -1, "Override AdvBuff ID for shield (-1 = auto)");
 
-            LoggerInstance.Msg("LaserPumpkinOmniInherit v1.2.1 initialized.");
+            LoggerInstance.Msg("LaserPumpkinOmniInherit v1.2.3 initialized.");
         }
 
         public override void OnSceneWasLoaded(int buildIndex, string sceneName)
@@ -90,9 +122,22 @@ namespace PvZMod
 
         public override void OnUpdate()
         {
-            if (pendingEntryShields.Count == 0)
+            if (compatDisabled || pendingEntryShields.Count == 0)
                 return;
 
+            try
+            {
+                OnUpdateCore();
+            }
+            catch (Exception ex)
+            {
+                HandleException("onupdate", "OnUpdate", ex);
+            }
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static void OnUpdateCore()
+        {
             float now = Time.time;
             for (int i = pendingEntryShields.Count - 1; i >= 0; i--)
             {
@@ -217,7 +262,23 @@ namespace PvZMod
 
         internal static void BeforeMagnetSystemUpdate()
         {
-            if (inMagnetUpdate || appliedMagnetCounts.Count == 0 || MagnetSystem.plants == null)
+            if (compatDisabled || inMagnetUpdate || appliedMagnetCounts.Count == 0)
+                return;
+
+            try
+            {
+                BeforeMagnetSystemUpdateCore();
+            }
+            catch (Exception ex)
+            {
+                HandleException("before_mag", "BeforeMagnetSystemUpdate", ex);
+            }
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static void BeforeMagnetSystemUpdateCore()
+        {
+            if (MagnetSystem.plants == null)
                 return;
 
             var plants = MagnetSystem.plants;
@@ -237,65 +298,88 @@ namespace PvZMod
             inMagnetUpdate = true;
             try
             {
-                appliedMagnetCounts.Clear();
-                var systems = MagnetSystem.systems;
-                if (systems == null)
-                    return;
-
-                for (int s = 0; s < systems.Count; s++)
-                {
-                    var sys = systems[s];
-                    if (sys == null || sys.Count == 0)
-                        continue;
-
-                    var unique = new List<Plant>(sys.Count);
-                    var seen = new HashSet<IntPtr>();
-                    int omniCount = 0, targetCount = 0;
-
-                    for (int i = 0; i < sys.Count; i++)
-                    {
-                        var p = sys[i];
-                        if (!IsValid(p) || !seen.Add(p.Pointer))
-                            continue;
-                        unique.Add(p);
-                        if (p.thePlantType == PlantType.IFVPumpkin) omniCount++;
-                        else if (IsTarget(p.thePlantType)) targetCount++;
-                    }
-
-                    if (targetCount == 0)
-                        continue;
-
-                    int vanilla = unique[0].magnetCount;
-                    if (!IsMagnetCountBuffActive(omniCount, unique.Count, vanilla))
-                        continue;
-
-                    // Skip if vanilla already counted targets as 2
-                    if (vanilla >= unique.Count + omniCount + targetCount)
-                        continue;
-
-                    for (int i = 0; i < unique.Count; i++)
-                    {
-                        var p = unique[i];
-                        int oldVal = p.magnetCount;
-                        int newVal = oldVal + targetCount;
-                        p.UpdateMagnetCount(newVal);
-                        if (p.magnetCount != newVal)
-                            p.magnetCount = newVal;
-                        appliedMagnetCounts[p.Pointer] = (oldVal, newVal);
-                    }
-
-                    LogOnce($"mag_{unique.Count}_{omniCount}_{targetCount}_{vanilla}",
-                        $"MagnetSystem boost: unique={unique.Count}, omni={omniCount}, targets={targetCount} -> magnetCount {vanilla} -> {vanilla + targetCount}");
-                }
+                AfterMagnetSystemUpdateCore();
             }
-            catch (Exception ex) { LogOnce("err_mag", $"MagnetSystem hook error: {ex.Message}"); }
+            catch (Exception ex)
+            {
+                HandleException("after_mag", "AfterMagnetSystemUpdate", ex);
+            }
             finally { inMagnetUpdate = false; }
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static void AfterMagnetSystemUpdateCore()
+        {
+            appliedMagnetCounts.Clear();
+            var systems = MagnetSystem.systems;
+            if (systems == null)
+                return;
+
+            for (int s = 0; s < systems.Count; s++)
+            {
+                var sys = systems[s];
+                if (sys == null || sys.Count == 0)
+                    continue;
+
+                var unique = new List<Plant>(sys.Count);
+                var seen = new HashSet<IntPtr>();
+                int omniCount = 0, targetCount = 0;
+
+                for (int i = 0; i < sys.Count; i++)
+                {
+                    var p = sys[i];
+                    if (!IsValid(p) || !seen.Add(p.Pointer))
+                        continue;
+                    unique.Add(p);
+                    if (p.thePlantType == PlantType.IFVPumpkin) omniCount++;
+                    else if (IsTarget(p.thePlantType)) targetCount++;
+                }
+
+                if (targetCount == 0)
+                    continue;
+
+                int vanilla = unique[0].magnetCount;
+                if (!IsMagnetCountBuffActive(omniCount, unique.Count, vanilla))
+                    continue;
+
+                // Skip if vanilla already counted targets as 2
+                if (vanilla >= unique.Count + omniCount + targetCount)
+                    continue;
+
+                for (int i = 0; i < unique.Count; i++)
+                {
+                    var p = unique[i];
+                    int oldVal = p.magnetCount;
+                    int newVal = oldVal + targetCount;
+                    p.UpdateMagnetCount(newVal);
+                    if (p.magnetCount != newVal)
+                        p.magnetCount = newVal;
+                    appliedMagnetCounts[p.Pointer] = (oldVal, newVal);
+                }
+
+                LogOnce($"mag_{unique.Count}_{omniCount}_{targetCount}_{vanilla}",
+                    $"MagnetSystem boost: unique={unique.Count}, omni={omniCount}, targets={targetCount} -> magnetCount {vanilla} -> {vanilla + targetCount}");
+            }
         }
 
         internal static void RefreshMagnetSystem()
         {
             if (!Enabled || inMagnetUpdate)
                 return;
+
+            try
+            {
+                RefreshMagnetSystemCore();
+            }
+            catch (Exception ex)
+            {
+                HandleException("refresh_mag", "RefreshMagnetSystem", ex);
+            }
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static void RefreshMagnetSystemCore()
+        {
             EnsureOmniBuffsScanned();
             if (IsValid(Board.Instance) && MagnetSystem.plants != null && MagnetSystem.plants.Count > 0)
                 MagnetSystem.MagnetSystemUpdate();
@@ -305,7 +389,23 @@ namespace PvZMod
 
         internal static void QueueEntryShield(Plant plant)
         {
-            if (!Enabled || !(prefInheritOnEntryShield?.Value ?? true) || !IsValid(plant) || !IsTarget(plant.thePlantType))
+            if (!Enabled || !(prefInheritOnEntryShield?.Value ?? true))
+                return;
+
+            try
+            {
+                QueueEntryShieldCore(plant);
+            }
+            catch (Exception ex)
+            {
+                HandleException("queue_shield", "QueueEntryShield", ex);
+            }
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static void QueueEntryShieldCore(Plant plant)
+        {
+            if (!IsValid(plant) || !IsTarget(plant.thePlantType))
                 return;
 
             if (handledEntryPtrs.Add(plant.Pointer))
@@ -348,10 +448,26 @@ namespace PvZMod
 
         internal static void OnStartNextRound()
         {
-            if (!Enabled || !(prefReapplyShieldOnNextRound?.Value ?? false) || !IsShieldBuffActive())
+            if (!Enabled || !(prefReapplyShieldOnNextRound?.Value ?? false))
                 return;
 
-            var plants = Board.Instance?.boardEntity?.plantArray;
+            try
+            {
+                OnStartNextRoundCore();
+            }
+            catch (Exception ex)
+            {
+                HandleException("next_round", "OnStartNextRound", ex);
+            }
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static void OnStartNextRoundCore()
+        {
+            if (!IsShieldBuffActive())
+                return;
+
+            var plants = Board.Instance?.boardEntity?.plants;
             if (plants == null)
                 return;
 
@@ -365,7 +481,23 @@ namespace PvZMod
 
         internal static void BeforeSamer()
         {
-            var plants = Board.Instance?.boardEntity?.plantArray;
+            if (!Enabled)
+                return;
+
+            try
+            {
+                BeforeSamerCore();
+            }
+            catch (Exception ex)
+            {
+                HandleException("before_samer", "BeforeSamer", ex);
+            }
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static void BeforeSamerCore()
+        {
+            var plants = Board.Instance?.boardEntity?.plants;
             if (plants == null)
                 return;
 
@@ -389,7 +521,25 @@ namespace PvZMod
             if (!Enabled || samerOmniSnapshots == null || samerExistingTargetPtrs == null)
                 return;
 
-            var plants = Board.Instance?.boardEntity?.plantArray;
+            try
+            {
+                AfterSamerCore();
+            }
+            catch (Exception ex)
+            {
+                samerOmniSnapshots = null;
+                samerExistingTargetPtrs = null;
+                HandleException("after_samer", "AfterSamer", ex);
+            }
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static void AfterSamerCore()
+        {
+            if (samerOmniSnapshots == null || samerExistingTargetPtrs == null)
+                return;
+
+            var plants = Board.Instance?.boardEntity?.plants;
             if (plants == null)
                 return;
 
