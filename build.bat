@@ -42,4 +42,14 @@ if exist "src\LaserPumpkinOmniInherit\bin\Release\LaserPumpkinOmniInherit.dll" (
     echo.
     echo [BUILD FAILED] Could not build LaserPumpkinOmniInherit.dll
 )
+
+powershell -Command "$refs = Get-ChildItem 'C:\Program Files\dotnet\shared\Microsoft.NETCore.App\6.0.36\System*.dll' | Where-Object { $_.Name -notmatch 'Native' } | ForEach-Object { '/r:\"\"' + $_.FullName + '\"\"' }; $extra = @('/r:\"\"C:\Program Files\dotnet\shared\Microsoft.NETCore.App\6.0.36\netstandard.dll\"\"', '/r:\"\"C:\Program Files\dotnet\shared\Microsoft.NETCore.App\6.0.36\mscorlib.dll\"\"'); $lib = Get-ChildItem 'lib\*.dll' -Recurse | ForEach-Object { '/r:\"\"' + $_.FullName + '\"\"' }; $srcs = Get-ChildItem 'src\AffinityHudTFT\*.cs' | ForEach-Object { $_.FullName }; New-Item -ItemType Directory -Path 'src\AffinityHudTFT\bin\Release' -Force | Out-Null; $args = @('/noconfig', '/target:library', '/resource:src\AffinityHudTFT\Resources\affinity-icons.bin,AffinityHudTFT.Resources.affinity-icons.bin', '/out:src\AffinityHudTFT\bin\Release\AffinityHudTFT.dll') + $refs + $extra + $lib + $srcs; & 'dotnet' 'C:\Program Files\dotnet\sdk\9.0.309\Roslyn\bincore\csc.dll' $args"
+
+if exist "src\AffinityHudTFT\bin\Release\AffinityHudTFT.dll" (
+    echo.
+    echo [BUILD SUCCESSFUL] File built: src\AffinityHudTFT\bin\Release\AffinityHudTFT.dll
+) else (
+    echo.
+    echo [BUILD FAILED] Could not build AffinityHudTFT.dll
+)
 pause

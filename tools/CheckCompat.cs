@@ -182,8 +182,35 @@ public static class CheckCompat
         RequireMethod("LaserPumpkinOmniInherit", "TravelMgr", "RemoveNormalBuff");
         RequireMethod("LaserPumpkinOmniInherit", "Lawnf", "TravelAdvanced");
 
-        // 5. Silent Drift Checks (Enum Sizes / ID Blocks)
-        Console.WriteLine("\n[5] Silent Drift Checks (Enums & ID Blocks)");
+        // 5. AffinityHudTFT
+        Console.WriteLine("\n[5] AffinityHudTFT");
+        RequireMethod("AffinityHudTFT", "SynergyDisplay", "Start");
+        RequireMethod("AffinityHudTFT", "SynergyDisplay", "UpdateText");
+        RequireMethod("AffinityHudTFT", "SynergyDisplay", "OnPointerClick");
+        RequireMethod("AffinityHudTFT", "SynergyDisplay", "GetText");
+        RequireProp("AffinityHudTFT", "SynergyDisplay", "content");
+        RequireProp("AffinityHudTFT", "SynergyDisplay", "text");
+        RequireProp("AffinityHudTFT", "SynergyDisplay", "leftButton");
+        RequireProp("AffinityHudTFT", "SynergyDisplay", "rightButton");
+        RequireMethod("AffinityHudTFT", "SynergyManager", "UpdateActiveSynergies");
+        RequireMethod("AffinityHudTFT", "SynergyManager", "GetAllSynergyTypes");
+        RequireMethod("AffinityHudTFT", "SynergyManager", "GetSynergyPlantCount");
+        RequireMethod("AffinityHudTFT", "SynergyManager", "GetPlantsBySynergy");
+        RequireMethod("AffinityHudTFT", "SynergyManager", "GetAllPlantsBySynergy");
+        RequireProp("AffinityHudTFT", "TravelMgr", "SynergysData");
+        RequireMethod("AffinityHudTFT", "TravelMgr", "GetText");
+        RequireMethod("AffinityHudTFT", "BaseSynergyData", "GetAllData");
+        RequireMethod("AffinityHudTFT", "BaseSynergyData", "GetMaxCount");
+        RequireProp("AffinityHudTFT", "SynergyLevelData", "ActiveCount");
+        RequireProp("AffinityHudTFT", "SynergyLevelData", "Description");
+        RequireMethod("AffinityHudTFT", "SynergyNode", "InitNode");
+        RequireProp("AffinityHudTFT", "SynergyNode", "synergyType");
+        RequireProp("AffinityHudTFT", "SynergyNode", "synergyTitle");
+        RequireProp("AffinityHudTFT", "GameAPP", "spritePrefab");
+        RequireProp("AffinityHudTFT", "GameAPP", "resourcesManager");
+
+        // 6. Silent Drift Checks (Enum Sizes / ID Blocks)
+        Console.WriteLine("\n[6] Silent Drift Checks (Enums & ID Blocks)");
         var ultiVals = GetEnumValues("UltiBuff");
         if (ultiVals.Count == 56)
             Console.WriteLine($"  [OK]     UltiBuff count = {ultiVals.Count} (28 Ultimate plants)");
