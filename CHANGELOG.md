@@ -12,6 +12,19 @@ All notable changes to **Plants vs. Zombies Fusion - Mods** are documented here.
 ### Fixed
 - *(Nothing yet)*
 
+## [v1.5.0] - 2026-12-25
+
+> **Game Compatibility:** Built for **PvZ Fusion v4.1+** (MelonLoader v0.7.4 / .NET 6).
+> Still playing an older PvZ Fusion version (< v4.1)? Download **[v1.3.0](https://github.com/DeM3n/PvZ_fusion_mods/releases/tag/v1.3.0)** instead.
+
+### Added
+- **Affinity HUD TFT (`v1.1.1`):** New mod replacing the plain text Investment Mode affinity banner with a Teamfight Tactics style display on the left side of the screen:
+  - Five badge tiers across inactive gray, bronze, silver, gold, and animated prismatic diamond for the highest threshold.
+  - Dedicated monochrome icons for all 18 Investment Mode affinities packed inside `AffinityHudTFT.dll`.
+  - Hover panel displaying the affinity name, unlocked count over maximum count, summary line, per-threshold effects from game data, and a grid of unlocked and locked plant icons.
+  - Collapse toggle to a single hexagon column, bottom arrow pagination, and dedicated screen space overlay rendering above lawn plants and seed card labels.
+  - Configurable scale, position, row limit, collapse state, and visual options in `UserData/MelonPreferences.cfg` under `[AffinityHudTFT]`.
+
 ## [v1.4.0] - 2026-12-21
 
 > **Game Compatibility:** Built for **PvZ Fusion v4.1+** (MelonLoader v0.7.4 / .NET 6).
