@@ -108,6 +108,39 @@ Replaces the generic placeholder **EndoFlame** preview on **Odyssey Synergy Modi
 
 ---
 
+### 5. Affinity HUD TFT
+
+`AffinityHudTFT.dll` v1.1.1 replaces the plain text affinity banner in Investment Mode with a Teamfight Tactics style heads-up display on the left side of the screen.
+
+| Affinity list | Hover panel |
+| :---: | :---: |
+| ![Affinity HUD list](assets/affinity-hud-tft-list.png) | ![Affinity HUD hover panel](assets/affinity-hud-tft-hover.png) |
+
+* **Five tier badges.** Each affinity row shows a hexagon badge with a monochrome icon and a plant count box. The badge changes through inactive gray, bronze, silver, gold, and prismatic diamond as you reach higher thresholds. The highest threshold uses prismatic diamond.
+* **Custom icons.** All 18 Investment Mode affinities have dedicated monochrome icons packed inside the mod file. The list sorts active rows by tier and plant count, and each row highlights the current threshold in its progression strip.
+* **Hover panel.** Moving the cursor over a row opens a panel to the right. The panel shows the affinity name, the unlocked count over the maximum count, a summary line, every threshold effect from game data, and a grid of plant icons. Unlocked plants appear in full color with a green corner dot, and the panel dims locked plants. Clicking a row opens `TravelSynergyMenu`.
+* **Collapse and pages.** The top toggle button collapses the list into a single column of hexagons so the display stays clear of seed cards. When more affinities are active than fit on one page, bottom arrow buttons switch between pages.
+* **Overlay rendering.** The display renders on a dedicated screen space overlay canvas above lawn plants, flame particles, and seed card cost numbers. The display hides when `TravelSynergyMenu` opens.
+
+#### Player settings
+
+Edit `[AffinityHudTFT]` in `UserData/MelonPreferences.cfg` after running the game once.
+
+| Setting | Default | What it does |
+| :--- | :---: | :--- |
+| `Enabled` | `true` | This setting turns the Affinity HUD on or off. |
+| `HudScale` | `1.0` | This setting scales the display between 0.5 and 2.0. |
+| `OffsetX` | `14.0` | This setting shifts the display from the left edge in 1920 by 1080 canvas pixels. |
+| `OffsetY` | `-125.0` | This setting shifts the display from the top edge in 1920 by 1080 canvas pixels, and negative values move it down. |
+| `StartCollapsed` | `false` | This setting starts the display collapsed to a single hexagon column. |
+| `HideInactiveAffinities` | `false` | This setting hides affinities that have not reached their first threshold. |
+| `ShowZeroCountAffinities` | `false` | This setting includes affinities with zero unlocked plants in the list. |
+| `PrismaticAnimation` | `true` | This setting animates the color shift and sweep on prismatic diamond badges. |
+| `ShowPlantIconsInTooltip` | `true` | This setting shows the plant icon grid at the bottom of the hover panel. |
+| `MaxVisibleRows` | `10` | This setting limits how many affinity rows appear per page before pagination starts. |
+
+---
+
 ## For Modders & Developers
 
 Interested in how these mods work or want to build your own? Check out the **[Modding Documentation & Build Guide](docs/README.md)**.
