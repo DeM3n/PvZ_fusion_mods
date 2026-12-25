@@ -1,83 +1,81 @@
 # Changelog
 
-All notable changes to **Plants vs. Zombies Fusion - Mods** are documented here.
+This file records changes to the Plants vs. Zombies Fusion mods.
 
-> **For maintainers:** Before pushing a new `vX.Y.Z` tag, add a matching `## [vX.Y.Z] - YYYY-MM-DD` section below. GitHub Actions automatically uses that section as the GitHub Release notes.
+Before pushing a new `vX.Y.Z` tag, add a matching `## [vX.Y.Z], YYYY-MM-DD` section below. GitHub Actions copies that section into the GitHub Release notes.
 
 ## [Unreleased]
 
 ### Added
-- *(Nothing yet)*
+- No unreleased additions exist yet.
 
 ### Fixed
-- *(Nothing yet)*
+- No unreleased fixes exist yet.
 
-## [v1.5.0] - 2026-12-25
+## [v1.5.0], 2026-12-25
 
-> **Game Compatibility:** Built for **PvZ Fusion v4.1+** (MelonLoader v0.7.4 / .NET 6).
-> Still playing an older PvZ Fusion version (< v4.1)? Download **[v1.3.0](https://github.com/DeM3n/PvZ_fusion_mods/releases/tag/v1.3.0)** instead.
-
-### Added
-- **Affinity HUD TFT (`v1.1.1`):** New mod replacing the plain text Investment Mode affinity banner with a Teamfight Tactics style display on the left side of the screen:
-  - Five badge tiers across inactive gray, bronze, silver, gold, and animated prismatic diamond for the highest threshold.
-  - Dedicated monochrome icons for all 18 Investment Mode affinities packed inside `AffinityHudTFT.dll`.
-  - Hover panel displaying the affinity name, unlocked count over maximum count, summary line, per-threshold effects from game data, and a grid of unlocked and locked plant icons.
-  - Collapse toggle to a single hexagon column, bottom arrow pagination, and dedicated screen space overlay rendering above lawn plants and seed card labels.
-  - Configurable scale, position, row limit, collapse state, and visual options in `UserData/MelonPreferences.cfg` under `[AffinityHudTFT]`.
-
-## [v1.4.0] - 2026-12-21
-
-> **Game Compatibility:** Built for **PvZ Fusion v4.1+** (MelonLoader v0.7.4 / .NET 6).
-> Still playing an older PvZ Fusion version (< v4.1)? Download **[v1.3.0](https://github.com/DeM3n/PvZ_fusion_mods/releases/tag/v1.3.0)** instead.
-
-### Fixed (PvZ Fusion v4.1 Compatibility)
-- **Charmatron Auto Feed (`v1.0.10`):** Updated `BoardEntity.plantArray` → `BoardEntity.plants` to fix the per-frame crash on PvZ Fusion v4.1.
-- **Titan Angler Maw Fix (`v1.2.6`):** Updated `UltimateBigChomper.Update` → `UltimateBigChomper.Tick` hook and migrated `BoardEntity.plantArray` → `BoardEntity.plants` for devour AoE heal/shield and Full-Board Lumos.
-- **Laser Pumpkin Omni Inherit (`v1.2.3`):** Updated `BoardEntity.plantArray` → `BoardEntity.plants` in `Samer()` conversion and `StartNextRound()` hooks.
-
-### Improved (Anti-Spam Error Guards)
-- **All 4 Mods (`CharmatronAutoFeed v1.0.10`, `UltimateBigChomperFix v1.2.6`, `LaserPumpkinOmniInherit v1.2.3`, `SynergyIconPreview v1.1.2`):** Added `[MethodImpl(NoInlining)]` compatibility circuit breakers and once-only error logging so future game updates never spam `Latest.log` or lag the game.
-
-## [v1.3.0] - 2026-12-14
-
-> **Game Compatibility:** Last release for **PvZ Fusion < v4.1**.
+This release targets PvZ Fusion v4.1 and newer on MelonLoader v0.7.4 and .NET 6. Players on game versions older than v4.1 should download [v1.3.0](https://github.com/DeM3n/PvZ_fusion_mods/releases/tag/v1.3.0).
 
 ### Added
-- **Laser Pumpkin Omni Inherit (`v1.2.1`):** New mod allowing **Laser Pumpkin** (`UltimatePumpkin`) and **Chaser Pumpkin** (`CherryUltimatePumpkin`) to inherit **Omni Pumpkin**'s (`IFVPumpkin`) two Odyssey modifiers:
-  - Magnetic System **"Counts as 2"** (`磁能科技`).
-  - **On-Entry Magnetic Shield** (`磁力护盾`) plus preserving existing shield when converted by `Samer()`.
-- Completed reverse-engineering anatomy docs for all 28/28 Ultimate Plants.
+- **Affinity HUD TFT v1.1.1.** This mod replaces the plain text affinity banner in Investment Mode with a Teamfight Tactics style display on the left side of the screen.
+  - Each row shows a hexagon badge that progresses through inactive gray, bronze, silver, gold, and animated prismatic diamond for the highest threshold.
+  - All 18 Investment Mode affinities use dedicated monochrome icons packed inside `AffinityHudTFT.dll`.
+  - Hovering over a row opens a panel. The panel displays the affinity name, the unlocked count over the maximum count, a summary line, every threshold effect from game data, and a grid of unlocked and locked plant icons.
+  - The top toggle collapses the display to a single hexagon column, and bottom arrows switch between pages. A dedicated screen space overlay renders the display above lawn plants and seed card cost numbers.
+  - Players can configure scale, offset, row limit, collapse state, and animation options under `[AffinityHudTFT]` in `UserData/MelonPreferences.cfg`.
 
-## [v1.2.2] - 2026-12-11
+## [v1.4.0], 2026-12-21
+
+This release targets PvZ Fusion v4.1 and newer on MelonLoader v0.7.4 and .NET 6. Players on game versions older than v4.1 should download [v1.3.0](https://github.com/DeM3n/PvZ_fusion_mods/releases/tag/v1.3.0).
 
 ### Fixed
-- **Synergy Icon Preview (`v1.1.1`):** Fixed leftover placeholder `EndoFlame` preview remaining behind dual-plant icons in the Odyssey Shop (`TravelStoreWindow`).
+- **Charmatron Auto Feed v1.0.10.** The mod migrates `BoardEntity.plantArray` to `BoardEntity.plants` to fix the per-frame crash on PvZ Fusion v4.1.
+- **Titan Angler Maw Fix v1.2.6.** The mod moves its hook off `UltimateBigChomper.Update` onto `UltimateBigChomper.Tick`. It also migrates `BoardEntity.plantArray` to `BoardEntity.plants` for devour area healing, shield conversion, and full-board Lumos.
+- **Laser Pumpkin Omni Inherit v1.2.3.** The mod migrates `BoardEntity.plantArray` to `BoardEntity.plants` inside the `Samer` conversion and `StartNextRound` hooks.
 
-## [v1.2.1] - 2026-12-10
+### Improved
+- **Compatibility guards across four mods.** `CharmatronAutoFeed` v1.0.10, `UltimateBigChomperFix` v1.2.6, `LaserPumpkinOmniInherit` v1.2.3, and `SynergyIconPreview` v1.1.2 add `[MethodImpl(NoInlining)]` compatibility circuit breakers and once-only error logging so future game updates do not flood `Latest.log` or slow down the game.
 
-### Fixed
-- **Titan Angler Maw Fix (`v1.2.4`):** Improved Odyssey modifier detection so `RangeMultiplier` activates reliably across Odyssey, Sandbox, and Custom Levels.
+## [v1.3.0], 2026-12-14
 
-## [v1.2.0] - 2026-12-09
+This is the last release for PvZ Fusion versions older than v4.1.
 
 ### Added
-- **Synergy Icon Preview (`v1.1.0`):** New mod replacing the placeholder `EndoFlame` icon on all 11 Odyssey Synergy Modifiers with live side-by-side previews of both paired plants in the Almanac, Odyssey Shop, Buff Selection, and Look Modifiers menus.
-- Added startup compatibility self-checks for all mods and the `tools/check-compat.ps1` verification tool.
+- **Laser Pumpkin Omni Inherit v1.2.1.** This mod lets Laser Pumpkin and Chaser Pumpkin inherit both Odyssey modifiers from Omni Pumpkin. The affected types are `UltimatePumpkin`, `CherryUltimatePumpkin`, and `IFVPumpkin`.
+  - Each connected Laser Pumpkin or Chaser Pumpkin adds one extra `magnetCount` under the `磁能科技` modifier so it counts as two.
+  - Each Laser Pumpkin or Chaser Pumpkin triggers the `磁力护盾` on-entry shield, and conversion in `Samer` preserves the existing shield from Omni Pumpkin.
+- **Ultimate plant documentation.** Reverse-engineering reference files now cover all 28 Ultimate Plants.
+
+## [v1.2.2], 2026-12-11
+
+### Fixed
+- **Synergy Icon Preview v1.1.1.** The mod removes the leftover placeholder `EndoFlame` preview behind dual-plant icons in the Odyssey Shop window `TravelStoreWindow`.
+
+## [v1.2.1], 2026-12-10
+
+### Fixed
+- **Titan Angler Maw Fix v1.2.4.** The mod updates Odyssey modifier detection so `RangeMultiplier` activates in Odyssey, Sandbox, and Custom Levels.
+
+## [v1.2.0], 2026-12-09
+
+### Added
+- **Synergy Icon Preview v1.1.0.** This mod replaces the placeholder `EndoFlame` icon on all 11 Odyssey Synergy Modifiers with live side-by-side previews of both paired plants in the Almanac, Odyssey Shop, Buff Selection, and Look Modifiers menus.
+- **Compatibility verification.** All mods now run startup hook checks, and `tools/check-compat.ps1` verifies every hook against `Assembly-CSharp.dll`.
 
 ### Changed
-- **Titan Angler Maw Fix:** Set default `DevourHealScale` to `0.02` (2% of swallowed zombie HP).
+- **Titan Angler Maw Fix.** Default `DevourHealScale` is now `0.02`, equal to 2 percent of the swallowed zombie health.
 
-## [v1.1.0] - 2026-12-08
+## [v1.1.0], 2026-12-08
 
 ### Added
-- **Titan Angler Maw Fix & Rework (`v1.2.1`):** New mod adding `+4,000` base Max HP, innate 6×5 Devour AoE Heal/Cursed-cleanse/Overheal-to-Shield (50% Max HP cap), 2× range modifier fix, and Full-Board Lumos upgrade.
+- **Titan Angler Maw Fix and Rework v1.2.1.** This mod adds 4,000 base max health, fixes the double range modifier, and expands the Lumos upgrade to the whole board. It also adds an innate 6 by 5 tile devour area heal that cleanses Cursed and converts leftover healing to shield up to 50 percent of max health.
 
 ### Fixed
-- **Titan Angler Maw Fix (`v1.2.1`):** Fixed crash caused by patching `DieEventMustExecute` and refined shield cap & Cursed cleansing priority.
-- **Charmatron Auto Feed (`v1.0.7`):** Hardened lifecycle null checks and runtime symbol resolution.
+- **Titan Angler Maw Fix v1.2.1.** The mod removes the crashing `DieEventMustExecute` patch and corrects shield capping and Cursed cleansing order.
+- **Charmatron Auto Feed v1.0.7.** The mod tightens lifecycle null checks and runtime symbol resolution.
 
-## [v1.0.6] - 2026-11-17
+## [v1.0.6], 2026-11-17
 
 ### Added
-- **Charmatron Auto Feed (`v1.0.6`):** Initial release — automatically feeds dropped metallic buckets/helmets to Charmatron up to Level 2 (or Level 3 with its Odyssey modifier unlocked).
-- Multi-mod repository structure and automated GitHub Actions release packaging.
+- **Charmatron Auto Feed v1.0.6.** This initial release collects dropped metallic buckets and helmets and feeds them to Charmatron up to Level 2, or Level 3 when its Odyssey modifier is unlocked.
+- **Repository setup.** The repository now uses a multi-mod layout with GitHub Actions release packaging.
