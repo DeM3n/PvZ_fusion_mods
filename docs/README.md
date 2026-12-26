@@ -41,7 +41,11 @@ The documentation suite provides technical references for reverse engineering an
    * Complete index of the 26 non-shop Odyssey (**Weak-Ultimate**) plant lines (`AdvBuff 0..51`) and 5 SP Evolution unlocks (`AdvBuff 7000..7004`), verified against Game v4.1.
    * Per-plant entity anatomy under **[Weak-Ultimate Plant Anatomy (`docs/weak-ultimate-plants/`)](weak-ultimate-plants/README.md)** (indexed `00`–`25`, 26/26 documented).
 
-7. **[Ultimate Plant Entity Anatomy (`docs/ultimate-plants/`)](ultimate-plants/README.md)**
+7. **[07. Investment Mode Affinities & Missing-Plant Gap Audit](07-investment-affinities-and-gaps.md)**
+   * Complete Game v4.1 catalog of all 18 `SynergyType` Investment Mode Affinities (`SynergyManager._plantSynergies`, 74 registered plants up to `PlantType 977`).
+   * Full audit of all **38 Strong-Ultimate & Weak-Ultimate / SP entities** missing Affinities, plus Harmony extension hooks for adding plants to existing Affinities or creating custom ones.
+
+8. **[Ultimate Plant Entity Anatomy (`docs/ultimate-plants/`)](ultimate-plants/README.md)**
    * Per-plant decompiled class signatures from `Assembly-CSharp.dll`, inheritance hierarchies, and internal mechanics breakdowns for all 28 shop-unlocked Strong-Ultimate plants (indexed `00`–`27`, 28/28 documented).
 
 ---

@@ -14,3 +14,4 @@ release_assets/
 # Scratch & Temporary
 scratch/
 *.log
+tools/WeakUltiDumper/*Dump.json

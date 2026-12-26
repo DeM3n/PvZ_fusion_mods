@@ -159,6 +159,7 @@ Do not confuse 2-plant Odyssey Synergy Modifiers (`AdvBuff`) with **`SynergyMana
 * **`SynergyType` (`0..18`):** 18 board-trait synergy groups (`None = 0`, plus 18 concrete `BaseSynergyData` subclasses registered in `TravelMgr.Instance.SynergysData`).
 * **Activation Mechanic:** Activated dynamically based on how many distinct/matching plants of a trait are currently present on the board, evaluated against tier thresholds (`SynergyLevelData.ActiveCount`, `Value`, `Value2`).
 * **UI Components:** `TravelSynergyMenu`, `SynergyDisplay`, and `SynergyNode`.
+* **Complete v4.1 Audit & Missing-Plant Gaps:** See [07. Investment Mode Affinities & Missing-Plant Gap Audit](07-investment-affinities-and-gaps.md) for the full 18-affinity catalog and all 38 Strong/Weak-Ultimate plants currently missing Affinities.
 
 ```csharp
 namespace Il2Cpp

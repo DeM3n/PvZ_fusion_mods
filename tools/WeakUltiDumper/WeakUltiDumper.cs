@@ -10,7 +10,7 @@ using Il2Cpp;
 using MelonLoader;
 using UnityEngine;
 
-[assembly: MelonInfo(typeof(WeakUltiDumper.WeakUltiDumperMod), "WeakUltiDumper", "1.0.2", "DeM3n")]
+[assembly: MelonInfo(typeof(WeakUltiDumper.WeakUltiDumperMod), "WeakUltiDumper", "1.0.3", "DeM3n")]
 [assembly: MelonGame(null, null)]
 
 namespace WeakUltiDumper
@@ -22,10 +22,12 @@ namespace WeakUltiDumper
     public class WeakUltiDumperMod : MelonMod
     {
         private const string WorkspaceDumpPath = @"d:\PvZMod\tools\WeakUltiDumper\WeakUltiDump.json";
+        private const string WorkspaceSynergyDumpPath = @"d:\PvZMod\tools\WeakUltiDumper\SynergyDump.json";
 
         private static MelonLogger.Instance? _log;
         private static bool _initialDumpDone;
         private static bool _almanacDumpDone;
+        private static bool _synergyDumpDone;
         private static float _nextPollTime;
         private static string _lastScene = "";
         private static List<Dictionary<string, object?>>? _cachedAlmanacWeakUlti;
@@ -47,7 +49,20 @@ namespace WeakUltiDumper
                 _log?.Warning($"[WeakUltiDumper] Optional AlmanacBuffMenu.InitCards hook skipped: {ex.Message}");
             }
 
-            _log?.Msg("[WeakUltiDumper] v1.0.2 initialized. Waiting for TravelDictionary / TravelMgr data...");
+            try
+            {
+                var initSyn = AccessTools.Method(typeof(SynergyManager), nameof(SynergyManager.InitializePlantSynergies));
+                if (initSyn != null)
+                {
+                    HarmonyInstance.Patch(initSyn, postfix: new HarmonyMethod(typeof(WeakUltiDumperMod), nameof(OnSynergyInitPostfix)));
+                }
+            }
+            catch (Exception ex)
+            {
+                _log?.Warning($"[WeakUltiDumper] Optional SynergyManager.InitializePlantSynergies hook skipped: {ex.Message}");
+            }
+
+            _log?.Msg("[WeakUltiDumper] v1.0.3 initialized. Waiting for TravelDictionary / SynergyManager data...");
         }
 
         public override void OnSceneWasLoaded(int buildIndex, string sceneName)
@@ -58,7 +73,7 @@ namespace WeakUltiDumper
 
         public override void OnUpdate()
         {
-            if (_initialDumpDone)
+            if (_initialDumpDone && _synergyDumpDone)
                 return;
 
             if (Time.realtimeSinceStartup < _nextPollTime)
@@ -68,12 +83,254 @@ namespace WeakUltiDumper
 
             try
             {
-                PollAndDumpCore();
+                if (!_initialDumpDone)
+                    PollAndDumpCore();
+                if (!_synergyDumpDone)
+                    PollSynergyDumpCore();
             }
             catch (Exception ex)
             {
                 _log?.Warning($"[WeakUltiDumper] Poll wait error: {ex.Message}");
             }
+        }
+
+        private static void OnSynergyInitPostfix(SynergyManager __instance)
+        {
+            if (_synergyDumpDone || __instance == null)
+                return;
+
+            try
+            {
+                PerformSynergyDump(__instance, "InitializePlantSynergies");
+            }
+            catch (Exception ex)
+            {
+                _log?.Warning($"[WeakUltiDumper] Synergy postfix dump error: {ex.Message}");
+            }
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static void PollSynergyDumpCore()
+        {
+            var mgr = SynergyManager.Instance;
+            if (mgr == null)
+                return;
+
+            int mapCount = mgr._plantSynergies?.Count ?? 0;
+            int allCount = mgr._allSynergies?.Count ?? 0;
+            if (mapCount == 0 && allCount == 0)
+            {
+                try { mgr.InitializePlantSynergies(); } catch { }
+                mapCount = mgr._plantSynergies?.Count ?? 0;
+                allCount = mgr._allSynergies?.Count ?? 0;
+            }
+
+            if (mapCount == 0 && allCount == 0)
+                return;
+
+            PerformSynergyDump(mgr, "poll_ready");
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static void PerformSynergyDump(SynergyManager mgr, string trigger)
+        {
+            if (_synergyDumpDone)
+                return;
+            _synergyDumpDone = true;
+
+            string gameVer = "unknown";
+            try { gameVer = Application.version; } catch { }
+
+            var root = new Dictionary<string, object?>
+            {
+                ["meta"] = new Dictionary<string, object?>
+                {
+                    ["gameVersion"] = gameVer,
+                    ["trigger"] = trigger,
+                    ["scene"] = _lastScene,
+                    ["timestampUtc"] = DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture)
+                }
+            };
+
+            root["synergies"] = SafeSection("synergies", () =>
+            {
+                var list = new List<Dictionary<string, object?>>();
+                var dataMap = TravelMgr.SynergysData;
+                var allTypes = mgr.GetAllSynergyTypes();
+                var seen = new HashSet<int>();
+
+                var orderedTypes = new List<SynergyType>();
+                if (allTypes != null)
+                {
+                    for (int i = 0; i < allTypes.Count; i++)
+                    {
+                        var st = allTypes[i];
+                        if (st != SynergyType.None && seen.Add((int)st))
+                            orderedTypes.Add(st);
+                    }
+                }
+                if (dataMap != null)
+                {
+                    foreach (var kv in dataMap)
+                    {
+                        if (kv.Key != SynergyType.None && seen.Add((int)kv.Key))
+                            orderedTypes.Add(kv.Key);
+                    }
+                }
+                orderedTypes.Sort((a, b) => ((int)a).CompareTo((int)b));
+
+                for (int tIdx = 0; tIdx < orderedTypes.Count; tIdx++)
+                {
+                    var st = orderedTypes[tIdx];
+                    string nativeName = ResolveSynergyName(st);
+                    var plants = new List<Dictionary<string, object?>>();
+                    var plantSet = new HashSet<int>();
+
+                    var allPlants = mgr.GetAllPlantsBySynergy(st);
+                    if (allPlants != null)
+                    {
+                        for (int i = 0; i < allPlants.Count; i++)
+                        {
+                            var pt = allPlants[i];
+                            if (plantSet.Add((int)pt))
+                            {
+                                plants.Add(new Dictionary<string, object?>
+                                {
+                                    ["plantType"] = pt.ToString(),
+                                    ["plantTypeId"] = (int)pt
+                                });
+                            }
+                        }
+                    }
+
+                    var levels = new List<Dictionary<string, object?>>();
+                    int maxCount = plants.Count;
+                    if (dataMap != null && dataMap.ContainsKey(st))
+                    {
+                        var synData = dataMap[st];
+                        if (synData != null)
+                        {
+                            try { maxCount = synData.GetMaxCount(); } catch { }
+                            var rawLevels = synData.GetAllData();
+                            if (rawLevels != null)
+                            {
+                                for (int i = 0; i < rawLevels.Count; i++)
+                                {
+                                    var lv = rawLevels[i];
+                                    if (lv == null) continue;
+                                    levels.Add(new Dictionary<string, object?>
+                                    {
+                                        ["activeCount"] = lv.ActiveCount,
+                                        ["description"] = lv.Description ?? "",
+                                        ["value"] = lv.Value,
+                                        ["value2"] = lv.Value2
+                                    });
+                                }
+                            }
+                        }
+                    }
+
+                    SortByIntKey(plants, "plantTypeId");
+                    list.Add(new Dictionary<string, object?>
+                    {
+                        ["synergyTypeId"] = (int)st,
+                        ["name"] = nativeName,
+                        ["maxCount"] = maxCount,
+                        ["plantCount"] = plants.Count,
+                        ["levels"] = levels,
+                        ["plants"] = plants
+                    });
+                }
+
+                return list;
+            });
+
+            root["plantSynergies"] = SafeSection("plantSynergies", () =>
+            {
+                var list = new List<Dictionary<string, object?>>();
+                var dict = mgr._plantSynergies;
+                if (dict != null)
+                {
+                    foreach (var kv in dict)
+                    {
+                        var synList = new List<Dictionary<string, object?>>();
+                        if (kv.Value != null)
+                        {
+                            for (int i = 0; i < kv.Value.Count; i++)
+                            {
+                                var st = kv.Value[i];
+                                synList.Add(new Dictionary<string, object?>
+                                {
+                                    ["synergyTypeId"] = (int)st,
+                                    ["name"] = ResolveSynergyName(st)
+                                });
+                            }
+                        }
+                        list.Add(new Dictionary<string, object?>
+                        {
+                            ["plantType"] = kv.Key.ToString(),
+                            ["plantTypeId"] = (int)kv.Key,
+                            ["synergies"] = synList
+                        });
+                    }
+                }
+                SortByIntKey(list, "plantTypeId");
+                return list;
+            });
+
+            string json = SimpleJson.Serialize(root);
+            var utf8NoBom = new UTF8Encoding(false);
+
+            try
+            {
+                string userDataDir = Path.Combine(Directory.GetCurrentDirectory(), "UserData");
+                Directory.CreateDirectory(userDataDir);
+                string userDataPath = Path.Combine(userDataDir, "SynergyDump.json");
+                File.WriteAllText(userDataPath, json, utf8NoBom);
+                _log?.Msg($"[WeakUltiDumper] Synergy dump complete ({trigger}) -> {userDataPath}");
+            }
+            catch (Exception ex)
+            {
+                _log?.Warning($"[WeakUltiDumper] Failed writing UserData SynergyDump: {ex.Message}");
+            }
+
+            try
+            {
+                string? wsDir = Path.GetDirectoryName(WorkspaceSynergyDumpPath);
+                if (!string.IsNullOrEmpty(wsDir) && Directory.Exists(wsDir))
+                {
+                    File.WriteAllText(WorkspaceSynergyDumpPath, json, utf8NoBom);
+                    _log?.Msg($"[WeakUltiDumper] Also mirrored to workspace -> {WorkspaceSynergyDumpPath}");
+                }
+            }
+            catch (Exception ex)
+            {
+                _log?.Warning($"[WeakUltiDumper] Could not mirror SynergyDump to workspace: {ex.Message}");
+            }
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static string ResolveSynergyName(SynergyType st)
+        {
+            try
+            {
+                var il2cppType = Il2CppInterop.Runtime.Il2CppType.Of<SynergyType>();
+                var boxed = Il2CppSystem.Enum.ToObject(il2cppType, (int)st);
+                if (boxed != null)
+                {
+                    string? name = Il2CppSystem.Enum.GetName(il2cppType, boxed);
+                    if (string.IsNullOrWhiteSpace(name))
+                        name = boxed.ToString();
+                    if (!string.IsNullOrWhiteSpace(name) && !name.StartsWith("EnumValue", StringComparison.OrdinalIgnoreCase))
+                        return name;
+                }
+            }
+            catch { }
+
+            string fallback = st.ToString();
+            return fallback.StartsWith("EnumValue", StringComparison.OrdinalIgnoreCase)
+                ? $"Affinity #{(int)st}"
+                : fallback;
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
