@@ -52,4 +52,14 @@ if exist "src\AffinityHudTFT\bin\Release\AffinityHudTFT.dll" (
     echo.
     echo [BUILD FAILED] Could not build AffinityHudTFT.dll
 )
+
+powershell -Command "$refs = Get-ChildItem 'C:\Program Files\dotnet\shared\Microsoft.NETCore.App\6.0.36\System*.dll' | Where-Object { $_.Name -notmatch 'Native' } | ForEach-Object { '/r:\"\"' + $_.FullName + '\"\"' }; $extra = @('/r:\"\"C:\Program Files\dotnet\shared\Microsoft.NETCore.App\6.0.36\netstandard.dll\"\"', '/r:\"\"C:\Program Files\dotnet\shared\Microsoft.NETCore.App\6.0.36\mscorlib.dll\"\"'); $lib = Get-ChildItem 'lib\*.dll' -Recurse | ForEach-Object { '/r:\"\"' + $_.FullName + '\"\"' }; $srcs = Get-ChildItem 'src\InvestmentAffinityExpanded\*.cs' | ForEach-Object { $_.FullName }; New-Item -ItemType Directory -Path 'src\InvestmentAffinityExpanded\bin\Release' -Force | Out-Null; $args = @('/noconfig', '/target:library', '/out:src\InvestmentAffinityExpanded\bin\Release\InvestmentAffinityExpanded.dll') + $refs + $extra + $lib + $srcs; & 'dotnet' 'C:\Program Files\dotnet\sdk\9.0.309\Roslyn\bincore\csc.dll' $args"
+
+if exist "src\InvestmentAffinityExpanded\bin\Release\InvestmentAffinityExpanded.dll" (
+    echo.
+    echo [BUILD SUCCESSFUL] File built: src\InvestmentAffinityExpanded\bin\Release\InvestmentAffinityExpanded.dll
+) else (
+    echo.
+    echo [BUILD FAILED] Could not build InvestmentAffinityExpanded.dll
+)
 pause

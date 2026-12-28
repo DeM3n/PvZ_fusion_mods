@@ -209,8 +209,62 @@ public static class CheckCompat
         RequireProp("AffinityHudTFT", "GameAPP", "spritePrefab");
         RequireProp("AffinityHudTFT", "GameAPP", "resourcesManager");
 
-        // 6. Silent Drift Checks (Enum Sizes / ID Blocks)
-        Console.WriteLine("\n[6] Silent Drift Checks (Enums & ID Blocks)");
+        // 6. InvestmentAffinityExpanded
+        Console.WriteLine("\n[6] InvestmentAffinityExpanded");
+        RequireMethod("InvestmentAffinityExpanded", "SynergyManager", "InitializePlantSynergies");
+        RequireMethod("InvestmentAffinityExpanded", "SynergyManager", "AddPlantSynergy");
+        RequireMethod("InvestmentAffinityExpanded", "SynergyManager", "UpdateActiveSynergies");
+        RequireMethod("InvestmentAffinityExpanded", "SynergyManager", "GetAllSynergyTypes");
+        RequireProp("InvestmentAffinityExpanded", "SynergyManager", "_plantSynergies");
+        RequireProp("InvestmentAffinityExpanded", "SynergyManager", "_activeSynergies");
+        RequireProp("InvestmentAffinityExpanded", "SynergyManager", "_allSynergies");
+        RequireMethod("InvestmentAffinityExpanded", "BaseSynergyData", "GetSynergyType");
+        RequireMethod("InvestmentAffinityExpanded", "BaseSynergyData", "GetAllData");
+        RequireMethod("InvestmentAffinityExpanded", "BaseSynergyData", "GetData");
+        RequireMethod("InvestmentAffinityExpanded", "BaseSynergyData", "GetMaxCount");
+        RequireMethod("InvestmentAffinityExpanded", "BaseSynergyData", "OnBoardEnd");
+        RequireMethod("InvestmentAffinityExpanded", "BaseBuffData", "OnBoardStart");
+        RequireProp("InvestmentAffinityExpanded", "TravelMgr", "SynergysData");
+        RequireProp("InvestmentAffinityExpanded", "TravelData", "advBuffs");
+        RequireMethod("InvestmentAffinityExpanded", "Lawnf", "TravelAdvanced");
+        RequireMethod("InvestmentAffinityExpanded", "SynergyDisplay", "GetText");
+        RequireMethod("InvestmentAffinityExpanded", "SynergyNode", "InitNode");
+        RequireMethod("InvestmentAffinityExpanded", "UltimateCactus", "StartShooting");
+        RequireMethod("InvestmentAffinityExpanded", "UltimateCactus", "StopShooting");
+        RequireMethod("InvestmentAffinityExpanded", "UltimateCactus", "Shoot2");
+        RequireMethod("InvestmentAffinityExpanded", "UltimateCattail", "AnimLaserUp");
+        RequireMethod("InvestmentAffinityExpanded", "UltimateCattail", "AnimLaserOver");
+        RequireMethod("InvestmentAffinityExpanded", "UltimateCattail", "AttributeEvent");
+        RequireMethod("InvestmentAffinityExpanded", "UltimateCattail", "ChargeByFire");
+        RequireMethod("InvestmentAffinityExpanded", "UltimateIceDoom", "AnimPortal");
+        RequireMethod("InvestmentAffinityExpanded", "UltimateIceDoom", "Explode");
+        RequireMethod("InvestmentAffinityExpanded", "UltimateIceDoom", "ActionOnZombie");
+        RequireMethod("InvestmentAffinityExpanded", "SuperSnowGatling", "SuperShoot");
+        RequireProp("InvestmentAffinityExpanded", "SuperSnowGatling", "timer");
+        RequireMethod("InvestmentAffinityExpanded", "PortalSniper", "OnPlantShoot");
+        RequireMethod("InvestmentAffinityExpanded", "PortalSniper", "AttackZombie");
+        RequireMethod("InvestmentAffinityExpanded", "Zombie", "TakeDamage");
+        RequireProp("InvestmentAffinityExpanded", "Zombie", "beforeDying");
+        RequireProp("InvestmentAffinityExpanded", "Zombie", "theStatus");
+
+        string[] expandedPlants =
+        {
+            "UltimateCactus", "UltimateCattail", "UltimateIceDoom", "UltimateHelmetGatling", "UltimatePortalSniper",
+            "SuperThreePeater_sp", "FlyingThreePeater_sp", "UltimateSnowGatlingPuff", "UltimateSunGatlingPuff",
+            "SuperHypnoDoom_sp", "GoldHypnoDoom_sp", "UltimateCornFume", "UltimateBamboo", "UltimateFireSeaShroom",
+            "UltimateJalaPuff", "GoldThreePlantern", "SuperCaltropPot", "UltimateKelp", "UltimatePresentKelp",
+            "UltimateLanternSplit", "UltimateGarlicSplit", "UltimateHugeNut", "UltimateFurnace",
+            "DeathChomper", "DeathMine", "BambooDragon", "DragonPot", "UltimateIceShroom", "UltimateIceShroom2",
+            "HypnoCattailGirl", "HypnoCattailGirl_land", "SuperHurricaneBlover", "MagicSnowPea2",
+            "EndPumpiner", "MagnetSquashNut", "BigDoomNut", "LongDoomCaltrop"
+        };
+        int brokenBeforeExpanded = _broken;
+        foreach (var p in expandedPlants) RequirePlantType("InvestmentAffinityExpanded", p);
+        if (_broken == brokenBeforeExpanded)
+            Console.WriteLine($"  [OK]     All {expandedPlants.Length} InvestmentAffinityExpanded PlantType enum entries present");
+
+        // 7. Silent Drift Checks (Enum Sizes / ID Blocks)
+        Console.WriteLine("\n[7] Silent Drift Checks (Enums & ID Blocks)");
         var ultiVals = GetEnumValues("UltiBuff");
         if (ultiVals.Count == 56)
             Console.WriteLine($"  [OK]     UltiBuff count = {ultiVals.Count} (28 Ultimate plants)");

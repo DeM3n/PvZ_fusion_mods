@@ -480,6 +480,13 @@ namespace AffinityHudTFT
             if (_localizedNameCache.TryGetValue(type, out var cached) && IsUsableName(cached))
                 return cached;
 
+            // Custom affinity #19 from InvestmentAffinityExpanded
+            if ((int)type == 19)
+            {
+                _localizedNameCache[type] = "Overchargers";
+                return "Overchargers";
+            }
+
             // 1. Read REAL native IL2CPP enum name straight from global-metadata.dat
             // (NOTE: Never call SynergyDisplay.GetText here — that method formats the entire
             // active banner starting with "Demolitionists(19)", NOT an individual SynergyType name!)

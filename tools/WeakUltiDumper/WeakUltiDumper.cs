@@ -10,7 +10,7 @@ using Il2Cpp;
 using MelonLoader;
 using UnityEngine;
 
-[assembly: MelonInfo(typeof(WeakUltiDumper.WeakUltiDumperMod), "WeakUltiDumper", "1.0.3", "DeM3n")]
+[assembly: MelonInfo(typeof(WeakUltiDumper.WeakUltiDumperMod), "WeakUltiDumper", "1.0.4", "DeM3n")]
 [assembly: MelonGame(null, null)]
 
 namespace WeakUltiDumper
@@ -28,6 +28,7 @@ namespace WeakUltiDumper
         private static bool _initialDumpDone;
         private static bool _almanacDumpDone;
         private static bool _synergyDumpDone;
+        private static int _lastLoggedPopulated = -1;
         private static float _nextPollTime;
         private static string _lastScene = "";
         private static List<Dictionary<string, object?>>? _cachedAlmanacWeakUlti;
@@ -62,7 +63,7 @@ namespace WeakUltiDumper
                 _log?.Warning($"[WeakUltiDumper] Optional SynergyManager.InitializePlantSynergies hook skipped: {ex.Message}");
             }
 
-            _log?.Msg("[WeakUltiDumper] v1.0.3 initialized. Waiting for TravelDictionary / SynergyManager data...");
+            _log?.Msg("[WeakUltiDumper] v1.0.4 initialized. Waiting for TravelDictionary / SynergyManager / SynergysData (18/18)...");
         }
 
         public override void OnSceneWasLoaded(int buildIndex, string sceneName)
@@ -101,12 +102,36 @@ namespace WeakUltiDumper
 
             try
             {
-                PerformSynergyDump(__instance, "InitializePlantSynergies");
+                if (CountPopulatedSynergyData() >= 18)
+                    PerformSynergyDump(__instance, "InitializePlantSynergies");
             }
             catch (Exception ex)
             {
                 _log?.Warning($"[WeakUltiDumper] Synergy postfix dump error: {ex.Message}");
             }
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static int CountPopulatedSynergyData()
+        {
+            var dataMap = TravelMgr.SynergysData;
+            if (dataMap == null || dataMap.Count == 0)
+                return 0;
+
+            int populated = 0;
+            foreach (var kv in dataMap)
+            {
+                if (kv.Key == SynergyType.None || kv.Value == null)
+                    continue;
+                try
+                {
+                    var lvls = kv.Value.GetAllData();
+                    if (lvls != null && lvls.Count > 0)
+                        populated++;
+                }
+                catch { }
+            }
+            return populated;
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
@@ -128,7 +153,19 @@ namespace WeakUltiDumper
             if (mapCount == 0 && allCount == 0)
                 return;
 
-            PerformSynergyDump(mgr, "poll_ready");
+            // Wait until all 18 BaseSynergyData entries in TravelMgr.SynergysData have tier descriptions loaded
+            int populated = CountPopulatedSynergyData();
+            if (populated < 18)
+            {
+                if (populated != _lastLoggedPopulated)
+                {
+                    _lastLoggedPopulated = populated;
+                    _log?.Msg($"[WeakUltiDumper] Waiting for SynergysData tiers ({populated}/18 loaded; enter Investment Mode if still < 18)...");
+                }
+                return;
+            }
+
+            PerformSynergyDump(mgr, "poll_all_18_tiers");
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
@@ -205,11 +242,13 @@ namespace WeakUltiDumper
 
                     var levels = new List<Dictionary<string, object?>>();
                     int maxCount = plants.Count;
+                    string dataClass = "";
                     if (dataMap != null && dataMap.ContainsKey(st))
                     {
                         var synData = dataMap[st];
                         if (synData != null)
                         {
+                            try { dataClass = synData.GetIl2CppType()?.FullName ?? ""; } catch { }
                             try { maxCount = synData.GetMaxCount(); } catch { }
                             var rawLevels = synData.GetAllData();
                             if (rawLevels != null)
@@ -235,6 +274,7 @@ namespace WeakUltiDumper
                     {
                         ["synergyTypeId"] = (int)st,
                         ["name"] = nativeName,
+                        ["dataClass"] = dataClass,
                         ["maxCount"] = maxCount,
                         ["plantCount"] = plants.Count,
                         ["levels"] = levels,

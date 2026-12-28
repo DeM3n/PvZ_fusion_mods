@@ -7,7 +7,7 @@ using Il2Cpp;
 using MelonLoader;
 using UnityEngine;
 
-[assembly: MelonInfo(typeof(AffinityHudTFT.AffinityHudMod), "Affinity HUD TFT", "1.1.1", "DeM3n")]
+[assembly: MelonInfo(typeof(AffinityHudTFT.AffinityHudMod), "Affinity HUD TFT", "1.1.2", "DeM3n")]
 [assembly: MelonGame("LanPiaoPiao", "PlantsVsZombiesRH")]
 
 namespace AffinityHudTFT
@@ -94,9 +94,9 @@ namespace AffinityHudTFT
             CheckMethod(typeof(SynergyManager), nameof(SynergyManager.UpdateActiveSynergies));
 
             if (missing == 0)
-                LoggerInstance.Msg($"AffinityHudTFT v1.1.1 initialized (Game v{gameVer}, all 5 hooks verified).");
+                LoggerInstance.Msg($"AffinityHudTFT v1.1.2 initialized (Game v{gameVer}, all 5 hooks verified).");
             else
-                LoggerInstance.Warning($"AffinityHudTFT v1.1.1 initialized with {missing} missing hook(s) on Game v{gameVer}.");
+                LoggerInstance.Warning($"AffinityHudTFT v1.1.2 initialized with {missing} missing hook(s) on Game v{gameVer}.");
         }
 
         public override void OnInitializeMelon()

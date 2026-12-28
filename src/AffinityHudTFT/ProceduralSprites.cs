@@ -501,6 +501,22 @@ namespace AffinityHudTFT
 
         private static float EvaluateEmblemSdf(int id, float x, float y)
         {
+            // Custom Affinity #19 (Overchargers): Twin Overcharge Lightning Bolts + Halo Ring
+            if (id == 19)
+            {
+                float b1 = SegmentSdf(x, y, 0.02f, 0.82f, -0.34f, 0.04f) - 0.13f;
+                float b2 = SegmentSdf(x, y, -0.34f, 0.04f, 0.08f, 0.04f) - 0.11f;
+                float b3 = SegmentSdf(x, y, 0.08f, 0.04f, -0.26f, -0.82f) - 0.13f;
+                float mainBolt = MathF.Min(b1, MathF.Min(b2, b3));
+
+                float e1 = SegmentSdf(x, y, 0.48f, 0.60f, 0.18f, -0.02f) - 0.095f;
+                float e2 = SegmentSdf(x, y, 0.18f, -0.02f, 0.50f, -0.02f) - 0.085f;
+                float e3 = SegmentSdf(x, y, 0.50f, -0.02f, 0.22f, -0.64f) - 0.095f;
+                float echoBolt = MathF.Min(e1, MathF.Min(e2, e3));
+
+                return MathF.Min(mainBolt, echoBolt);
+            }
+
             // Semantic mappings verified from Assembly-CSharp SynergyType enum:
             // 9 = Demolitionists (Bomb), 10 = Magnetrons (Magnet), 12 = Bulwarks (Shield),
             // 14 = Razorwires (Crossed Spikes), 15 = Cryonicists (Snowflake),

@@ -2,7 +2,7 @@
 
 This document catalogs the **18 Investment Mode Affinities** (`Il2Cpp.SynergyType` `1`–`18`) in **Plants vs. Zombies Fusion (Game v4.1)**, audited directly from a live runtime dump (`SynergyDump.json`, generated locally via [WeakUltiDumper.cs](../tools/WeakUltiDumper/WeakUltiDumper.cs)) of `SynergyManager._plantSynergies` and `SynergyManager.GetAllPlantsBySynergy(...)`.
 
-It specifically identifies every **Strong-Ultimate** (shop-unlocked, 28 lines) and **Weak-Ultimate** (non-shop Odyssey, 26 lines + sub-species + SP variants) plant that currently has **no Investment Mode Affinity**, and documents the engine hooks needed to assign them to existing affinities or add custom ones.
+It specifically identifies every **Strong-Ultimate** (shop-unlocked, 28 lines) and **Weak-Ultimate** (non-shop Odyssey, 26 lines + sub-species + SP variants) plant that currently has **no Investment Mode Affinity**.
 
 ---
 
@@ -107,48 +107,6 @@ In Game v4.1, `SynergyManager.InitializePlantSynergies()` registers exactly **74
 | **`09`** | `GoldHypnoDoom_sp` (`5007`) | SP | `GoldHypnoDoom` (*Fungal Colony, Necromancers, Solar Consortium*) |
 | **`10`** | `GoldThreePlantern` (`982`) | Sub | `GoldThreeTorch` (*River Raiders, Solar Consortium*) |
 | **`16`** | `SuperCaltropPot` (`978`) | Sub | `SuperCaltrop` (*River Raiders, Razorwires*) |
-
----
-
-## 5. Modding Architecture Notes (Extending Existing vs. Custom Affinities)
-
-### 5.1. Adding Missing Plants to Existing Affinities (`SynergyType 1..18`)
-
-The cleanest extension path is a Harmony **Postfix** on `SynergyManager.InitializePlantSynergies()`:
-
-```csharp
-[HarmonyPatch(typeof(SynergyManager), nameof(SynergyManager.InitializePlantSynergies))]
-internal static class Patch_SynergyInit
-{
-    private static void Postfix(SynergyManager __instance)
-    {
-        // Example: Restore SP Phoenix Threepeater affinities
-        __instance.AddPlantSynergy(PlantType.SuperThreePeater_sp, (SynergyType)3);  // River Raiders
-        __instance.AddPlantSynergy(PlantType.SuperThreePeater_sp, (SynergyType)17); // Fireworkers
-        __instance.AddPlantSynergy(PlantType.SuperThreePeater_sp, (SynergyType)13); // Precision Piercers
-
-        // Example: Populate #6 Cold Core with newer Snowfield Ultimates
-        __instance.AddPlantSynergy(PlantType.UltimateBamboo,  (SynergyType)6);  // Cold Core
-        __instance.AddPlantSynergy(PlantType.UltimateBamboo,  (SynergyType)12); // Bulwarks
-        __instance.AddPlantSynergy(PlantType.UltimateHugeNut, (SynergyType)6);  // Cold Core
-        __instance.AddPlantSynergy(PlantType.UltimateHugeNut, (SynergyType)12); // Bulwarks
-        __instance.AddPlantSynergy(PlantType.UltimateFurnace, (SynergyType)6);  // Cold Core
-    }
-}
-```
-
-**Important Verification Checklist When Adding Plants to Existing Affinities:**
-1. **`AddPlantSynergy(PlantType, SynergyType)`:** Populates both `_plantSynergies` and `_allSynergies`, so `GetPlantSynergies`, `GetAllPlantsBySynergy`, `UpdateActiveSynergies`, and [AffinityHudTFT](../src/AffinityHudTFT/AffinityDataCollector.cs) pick them up automatically.
-2. **Runtime Buff Effects (`BaseSynergyData`):** Most `BaseSynergyData` subclasses check `SynergyManager.Instance.IsSynergyActive(...)` / `GetPlantSynergies(plant.thePlantType)` or `plantsContained`. Check whether `TravelMgr.SynergysData[st].plantsContained` also needs updating on `OnBoardStart` if any specific affinity filters plants by `plantsContained`.
-3. **Max Count UI (`BaseSynergyData.GetMaxCount()`):** Some `BaseSynergyData` implementations hardcode `GetMaxCount()` rather than reading `_allSynergies[st].Count` — verify if you want the denominator in vanilla tooltips updated too.
-
-### 5.2. Creating a Brand-New Custom Affinity (`SynergyType >= 19`)
-
-Adding a wholly new Affinity requires hooking all 4 layers:
-1. **Plant Registration (`SynergyManager.InitializePlantSynergies`):** Register plants against `(SynergyType)19` via `AddPlantSynergy(...)`.
-2. **Tier & Gameplay Data (`TravelMgr.SynergysData`):** Insert a custom `BaseSynergyData` entry for `(SynergyType)19` defining tier thresholds (`GetAllData()` → `List<SynergyLevelData>`), `GetMaxCount()`, and board hooks (`OnBoardStart` / `OnBoardEnd`, or Harmony hooks checking `SynergyManager.Instance.GetSynergyPlantCount((SynergyType)19)`).
-3. **Localization & Display (`SynergyDisplay` / `TravelSynergyMenu`):** Because `(SynergyType)19` has no entry in `global-metadata.dat`'s enum table, patch name formatting (`SynergyDisplay.GetText` / `TravelSynergyMenu`) and cache a display name (in `AffinityHudTFT`, `AffinityDataCollector.CacheName((SynergyType)19, "Custom Name")`).
-4. **Tier Effect Balancing:** Decide thresholds (`ActiveCount`) based on total assigned plant count (e.g., `2 / 4 / 6` for a 6–8 plant custom affinity).
 
 ---
 

@@ -41,9 +41,10 @@ The documentation suite provides technical references for reverse engineering an
    * Complete index of the 26 non-shop Odyssey (**Weak-Ultimate**) plant lines (`AdvBuff 0..51`) and 5 SP Evolution unlocks (`AdvBuff 7000..7004`), verified against Game v4.1.
    * Per-plant entity anatomy under **[Weak-Ultimate Plant Anatomy (`docs/weak-ultimate-plants/`)](weak-ultimate-plants/README.md)** (indexed `00`–`25`, 26/26 documented).
 
-7. **[07. Investment Mode Affinities & Missing-Plant Gap Audit](07-investment-affinities-and-gaps.md)**
+7. **[07. Investment Mode Affinities and Missing-Plant Gap Audit](07-investment-affinities-and-gaps.md)**
    * Complete Game v4.1 catalog of all 18 `SynergyType` Investment Mode Affinities (`SynergyManager._plantSynergies`, 74 registered plants up to `PlantType 977`).
-   * Full audit of all **38 Strong-Ultimate & Weak-Ultimate / SP entities** missing Affinities, plus Harmony extension hooks for adding plants to existing Affinities or creating custom ones.
+   * Full audit of all 38 Strong-Ultimate, Weak-Ultimate, and SP entities missing Affinities.
+   * Finalized expansion roster and custom affinity 19 specification in **[Investment Mode Affinity Expansion Plan](investment-affinity-expansion-plan.md)**.
 
 8. **[Ultimate Plant Entity Anatomy (`docs/ultimate-plants/`)](ultimate-plants/README.md)**
    * Per-plant decompiled class signatures from `Assembly-CSharp.dll`, inheritance hierarchies, and internal mechanics breakdowns for all 28 shop-unlocked Strong-Ultimate plants (indexed `00`–`27`, 28/28 documented).
@@ -70,6 +71,14 @@ This repository is structured as a multi-project solution (`../PvZ_fusion_mods.s
   * *Version:* 1.2.3 (Author: DeM3n).
   * *Description:* Lets Laser Pumpkin (`UltimatePumpkin`) and Chaser Pumpkin (`CherryUltimatePumpkin`) inherit Omni Pumpkin's (`IFVPumpkin`) Odyssey modifiers (Magnetic System count-as-2 and On-Entry Magnetic Shield + shield preservation on `Samer()`).
   * *Implementation:* Hooks `MagnetSystem.MagnetSystemUpdate`, `TravelMgr.GetNormalBuff`/`RemoveNormalBuff`, `SuperPumpkin.Start`, `UltimatePumpkin.Samer`, and `Board.StartNextRound`, with once-only compatibility guards.
+* **[Affinity HUD TFT (`src/AffinityHudTFT`)](../src/AffinityHudTFT/AffinityHudMod.cs):**
+  * *Version:* 1.1.2 (Author: DeM3n).
+  * *Description:* Replaces the plain text Investment Mode affinity banner with a left-side Teamfight Tactics style display, hover plant grid, and 19 monochrome icons packed in `affinity-icons.bin`.
+  * *Implementation:* Hooks `SynergyDisplay.Start`, `SynergyDisplay.UpdateText`, `SynergyDisplay.OnPointerClick`, `SynergyNode.InitNode`, and `SynergyManager.UpdateActiveSynergies`.
+* **[Investment Affinity Expanded (`src/InvestmentAffinityExpanded`)](../src/InvestmentAffinityExpanded/InvestmentAffinityExpandedMod.cs):**
+  * *Version:* 1.0.0 (Author: DeM3n).
+  * *Description:* Registers 35 missing Odyssey plants into affinities 1 through 18, gates all 10 SP plants behind their SP Evolution unlock (`AdvBuff 7000` through `7004`), and adds custom affinity 19 Overchargers for 5 ability-driven Ultimate plants.
+  * *Implementation:* Registers `OverchargersSynergyData` via `ClassInjector`, hooks `SynergyManager.InitializePlantSynergies`, `SynergyManager.UpdateActiveSynergies`, and `SynergyManager.GetAllSynergyTypes`, and hooks per-plant ability methods on `UltimateCactus`, `UltimateCattail`, `UltimateIceDoom`, `SuperSnowGatling`, `PortalSniper`, and `Zombie.TakeDamage`.
 
 ---
 
