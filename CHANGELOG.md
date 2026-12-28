@@ -7,16 +7,23 @@ Before pushing a new `vX.Y.Z` tag, add a matching `## [vX.Y.Z], YYYY-MM-DD` sect
 ## [Unreleased]
 
 ### Added
-- **Investment Affinity Expanded v1.0.0.** This mod assigns Investment Mode affinities to 35 missing Odyssey plants across existing affinities 1 through 18, enforces SP Evolution unlock checks for all 10 SP plants, and adds custom affinity 19 Overchargers.
-  - Group toggles cover 6 SP variants, 7 sub-species, 8 Strong-Ultimate plants, and 14 Weak-Ultimate plants under `[InvestmentAffinityExpanded]` in `UserData/MelonPreferences.cfg`.
-  - All 10 SP plants in `TravelDictionary.SpPlants` require their corresponding SP Evolution modifier (`AdvBuff 7000` through `7004`) before they count toward any affinity.
-  - Custom affinity 19 Overchargers covers `UltimateCactus`, `UltimateCattail`, `UltimateIceDoom`, `UltimateHelmetGatling`, and `UltimatePortalSniper` with thresholds at 2, 3, and 5 plants. Active tiers grant a 35 percent, 65 percent, or 100 percent chance for a second consecutive ability cast and a 30 percent, 60 percent, or 100 percent ability damage bonus.
-  - `OverchargersSynergyData` registers as a native Il2Cpp subclass of `BaseSynergyData` through `ClassInjector`. This avoids patching empty virtual stubs in `GameAssembly.dll`.
-- **Affinity HUD TFT v1.1.2.** The HUD now recognizes custom affinity 19 as `Overchargers` and embeds a dedicated 96 by 96 monochrome twin-lightning emblem in `affinity-icons.bin` as icon 19.
-- **Compatibility checks and documentation.** `tools/CheckCompat.cs` now validates all `InvestmentAffinityExpanded` symbols and plant types. `docs/investment-affinity-expansion-plan.md` documents the expanded roster and Overchargers specification, and `tools/WeakUltiDumper/WeakUltiDumper.cs` v1.0.4 waits for all 18 vanilla `TravelMgr.SynergysData` entries before dumping.
+- No unreleased additions exist yet.
 
 ### Fixed
 - No unreleased fixes exist yet.
+
+## [v1.6.0], 2026-12-28
+
+This release targets PvZ Fusion v4.1 and newer on MelonLoader v0.7.4 and .NET 6. Players on game versions older than v4.1 should download [v1.3.0](https://github.com/DeM3n/PvZ_fusion_mods/releases/tag/v1.3.0).
+
+### Added
+- **Investment Affinity Expanded v1.0.0.** This mod assigns Investment Mode affinities to 35 missing Odyssey plants across existing affinities 1 through 18. It also enforces SP Evolution unlock checks for all 10 SP plants and adds custom affinity 19 Overchargers.
+  - Players can toggle each expansion group under `[InvestmentAffinityExpanded]` in `UserData/MelonPreferences.cfg`. The four groups cover 6 SP variants, 7 sub-species, 8 Strong-Ultimate plants, and 14 Weak-Ultimate plants.
+  - All 10 SP plants in `TravelDictionary.SpPlants` require their SP Evolution unlock from `AdvBuff 7000` through `7004` before they count toward an affinity.
+  - Custom affinity 19 Overchargers includes `UltimateCactus`, `UltimateCattail`, `UltimateIceDoom`, `UltimateHelmetGatling`, and `UltimatePortalSniper` with thresholds at 2, 3, and 5 plants. Reaching those thresholds grants a 35 percent, 65 percent, or 100 percent chance to trigger a second consecutive ability cast. The same thresholds add a 30 percent, 60 percent, or 100 percent ability damage bonus.
+  - `InvestmentAffinityExpanded` registers `OverchargersSynergyData` as a native Il2Cpp subclass of `BaseSynergyData` through `ClassInjector`. The mod does not patch empty virtual stubs in `GameAssembly.dll`.
+- **Affinity HUD TFT v1.1.2.** The display names custom affinity 19 as `Overchargers`. It packs a 96 by 96 monochrome twin-lightning icon into `affinity-icons.bin` as icon 19.
+- **Compatibility checks and documentation.** `tools/CheckCompat.cs` checks all `InvestmentAffinityExpanded` hooks and plant types. `docs/investment-affinity-expansion-plan.md` records the expanded roster and Overchargers rules. `tools/WeakUltiDumper/WeakUltiDumper.cs` v1.0.4 waits for all 18 vanilla `TravelMgr.SynergysData` entries before writing its dump.
 
 ## [v1.5.0], 2026-12-25
 
