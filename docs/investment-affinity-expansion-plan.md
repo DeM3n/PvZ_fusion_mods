@@ -132,7 +132,7 @@ In vanilla Investment Mode, buying a regular Weak-Ultimate modifier (`AdvBuff 0`
 
 The mod lives in `src/InvestmentAffinityExpanded/`:
 
-- `InvestmentAffinityExpanded.csproj` targets .NET 6.0 with MelonLoader, 0Harmony, Il2CppInterop.Runtime, Il2Cppmscorlib, Assembly-CSharp, UnityEngine.CoreModule, and Unity.TextMeshPro.
+- `InvestmentAffinityExpanded.csproj` targets .NET 6.0 with MelonLoader, 0Harmony, Il2CppInterop.Runtime, Il2Cppmscorlib, Assembly-CSharp, UnityEngine.CoreModule, UnityEngine.UI, UnityEngine.UIModule, and Unity.TextMeshPro.
 - `InvestmentAffinityExpandedMod.cs` defines MelonPreferences, startup symbol checks, Harmony patches, SP unlock filtering, and the compatibility circuit breaker.
 - `AffinityTable.cs` stores the 35-plant expansion table, the 5 SP Evolution unlock rules, and the 5-plant Overchargers roster.
 - `OverchargersAffinity.cs` defines `OverchargersSynergyData` and the delayed sequential execution queue for all 5 Overchargers plants.
