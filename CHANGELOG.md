@@ -12,6 +12,22 @@ Before pushing a new `vX.Y.Z` tag, add a matching `## [vX.Y.Z], YYYY-MM-DD` sect
 ### Fixed
 - No unreleased fixes exist yet.
 
+## [v1.7.0], 2027-01-01
+
+This release targets PvZ Fusion v4.1 and newer on MelonLoader v0.7.4 and .NET 6. Players on game versions older than v4.1 should download [v1.3.0](https://github.com/DeM3n/PvZ_fusion_mods/releases/tag/v1.3.0).
+
+### Added
+- **Ultimate Portal Sniper Fix v1.0.1.** This mod fixes two vanilla bugs in `UltimatePortalSniper` that drop combo shots and lock invincible zombies in stasis.
+  - **Combo overkill and dropped hits.** After 8 shots from other slow `SniperPea` plants reset `Plant.attributeCount` to 0, `PortalSniper.Shoot1` runs after a 0.233 second animation delay and stops its 6-hit loop as soon as `targetZombie` dies or becomes null. Before `Shoot1` begins, the mod replaces any dead, null, or invincible target. If a target dies during the volley, the mod retargets the remaining hits onto live zombies until all 6 hits fire. Each retargeted hit advances `SniperPea.attackCount` toward the 1,000,000 damage headshot and respects Odyssey modifiers `UltiBuff.50` and `UltiBuff.51`.
+  - **Invincible stasis soft-lock.** `PortalSniper.AttackZombie` applies 4 seconds of `EffectType.Portal` stasis on every hit. When a zombie enters an invincible animation state such as `Paper_losePaper` on Newspaper or DoomPaper zombies, repeated hits freeze the animation so the zombie never leaves invincibility and never takes damage. The mod blocks `Zombie.SetPortaled` and removes active `EffectType.Portal` whenever a zombie enters an invincible state or takes 0 combined health and armor damage.
+  - **Invincible target skip.** `UltimatePortalSniper` skips zombies in known invincible states inside `SniperPea.SearchUniqueZombie`, `SniperPea.SearchZombie`, and mid-combo hits. The mod skips any zombie that takes 0 real damage for 1.5 seconds. The skip ends early as soon as the zombie changes to a non-invincible status.
+  - Players can configure each fix under `[UltimatePortalSniperFix]` in `UserData/MelonPreferences.cfg`.
+- **Investment Affinity Expanded v1.1.0.** Seventeen vanilla affinities except Magnetrons gain 1 expanded capstone threshold matched to the expanded plant pool. Cold Core threshold 3 adds a 25 percent global damage boost, 15 percent global damage reduction, and a 20 second Glacial Pulse.
+- **Affinity HUD TFT v1.2.0.** Any threshold above the vanilla maximum uses the sixth tier Imperial Jade badge. Imperial Jade sorts above diamond and animates rotating crystal refraction with corner stars and drifting motes.
+
+### Fixed
+- **Investment Affinity Expanded v1.1.0.** Overchargers now detects `UltimatePortalSniper` 6-hit combos by tracking the `Plant.attributeCount` reset in `PortalSniper.OnPlantShoot` and consuming it when `PortalSniper.Shoot1` fires 0.233 seconds later. The mod also stops double damage scaling on echoed `UltimatePortalSniper` strikes.
+
 ## [v1.6.0], 2026-12-28
 
 This release targets PvZ Fusion v4.1 and newer on MelonLoader v0.7.4 and .NET 6. Players on game versions older than v4.1 should download [v1.3.0](https://github.com/DeM3n/PvZ_fusion_mods/releases/tag/v1.3.0).

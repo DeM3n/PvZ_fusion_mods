@@ -170,6 +170,30 @@ Edit `[InvestmentAffinityExpanded]` in `UserData/MelonPreferences.cfg` after run
 
 ---
 
+### 7. Ultimate Portal Sniper Fix
+
+`UltimatePortalSniperFix.dll` v1.0.1 fixes two vanilla bugs in `UltimatePortalSniper` that drop 6-hit combo shots and freeze invincible zombies in stasis.
+
+* **Smart retargeting on 6-hit combos.** In vanilla, `PortalSniper.Shoot1` runs 0.233 seconds after 8 shots from other slow `SniperPea` plants reset `Plant.attributeCount` to 0. If `targetZombie` dies before or during the volley, the 6-hit loop stops early and loses the remaining hits. The mod replaces invalid targets before `Shoot1` begins and retargets leftover hits onto live zombies until all 6 hits fire. Retargeted hits still increment `SniperPea.attackCount` for the 1,000,000 damage headshot and apply Odyssey modifiers `UltiBuff.50` and `UltiBuff.51`.
+* **Invincible stasis guard.** Every hit in `PortalSniper.AttackZombie` applies 4 seconds of `EffectType.Portal` stasis. If a zombie enters an invincible animation state such as `Paper_losePaper` on Newspaper or DoomPaper zombies, repeated hits freeze that animation and trap the zombie in invincibility. The mod blocks `Zombie.SetPortaled` and clears active `EffectType.Portal` when a zombie is in an invincible state or takes 0 combined health and armor damage.
+* **Invincible target skip.** `UltimatePortalSniper` skips invincible zombies during `SniperPea.SearchUniqueZombie`, `SniperPea.SearchZombie`, and mid-combo hits. The mod skips any zombie that takes 0 real damage for 1.5 seconds. The skip ends early when the zombie changes to a non-invincible status.
+
+#### Player settings
+
+Edit `[UltimatePortalSniperFix]` in `UserData/MelonPreferences.cfg` after running the game once.
+
+| Setting | Default | What it does |
+| :--- | :---: | :--- |
+| `Enabled` | `true` | This setting turns the mod on or off. |
+| `EnableComboSmartRetarget` | `true` | This setting retargets dead, null, or invincible zombies so the 8-shot combo completes all 6 hits. |
+| `EnableIFrameStasisGuard` | `true` | This setting blocks and removes `EffectType.Portal` on invincible zombies and zero-damage hits. |
+| `EnableIFrameTargetSkip` | `true` | This setting makes `UltimatePortalSniper` skip invincible zombies when selecting targets. |
+| `IFrameSkipSeconds` | `1.5` | This setting controls how many seconds `UltimatePortalSniper` skips a zombie after a zero-damage hit. |
+| `DebugLog` | `false` | This setting prints retarget, stasis guard, and target skip events to the MelonLoader console. |
+| `DebugLogFile` | `false` | This setting writes debug logs to `UserData/UltimatePortalSniperFix.log`. |
+
+---
+
 ## For Modders & Developers
 
 Interested in how these mods work or want to build your own? Check out the **[Modding Documentation & Build Guide](docs/README.md)**.

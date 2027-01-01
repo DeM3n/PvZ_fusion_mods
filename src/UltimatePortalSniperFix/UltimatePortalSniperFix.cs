@@ -74,7 +74,7 @@ namespace UltimatePortalSniperFix
         internal static bool EnableIFrameStasisGuard => _prefIFrameStasisGuard?.Value ?? true;
         internal static bool EnableIFrameTargetSkip => _prefIFrameTargetSkip?.Value ?? true;
         internal static float IFrameSkipSeconds => Math.Clamp(_prefIFrameSkipSeconds?.Value ?? 1.5f, 0.25f, 5.0f);
-        internal static bool DebugLog => _prefDebugLog?.Value ?? true;
+        internal static bool DebugLog => _prefDebugLog?.Value ?? false;
         internal static bool DebugLogFile => _prefDebugLogFile?.Value ?? false;
 
         private struct AttackContextState
@@ -106,7 +106,7 @@ namespace UltimatePortalSniperFix
             _prefIFrameStasisGuard = cfg.CreateEntry("EnableIFrameStasisGuard", true, "Proposal 1: Block/remove Portal stasis on I-framed zombies or 0-damage hits to prevent soft-locks");
             _prefIFrameTargetSkip  = cfg.CreateEntry("EnableIFrameTargetSkip", true, "Proposal 2: Skip I-framed zombies during PortalSniper targeting so shots & headshots are not wasted");
             _prefIFrameSkipSeconds = cfg.CreateEntry("IFrameSkipSeconds", 1.5f, "Seconds to skip a zombie after it takes 0 real damage from PortalSniper");
-            _prefDebugLog          = cfg.CreateEntry("DebugLog", true, "Log PortalSniper combo retargets, I-frame blocks, and skips to MelonLoader console");
+            _prefDebugLog          = cfg.CreateEntry("DebugLog", false, "Log PortalSniper combo retargets, I-frame blocks, and skips to MelonLoader console");
             _prefDebugLogFile      = cfg.CreateEntry("DebugLogFile", false, "Also write debug logs to UserData\\UltimatePortalSniperFix.log");
 
             if (DebugLogFile)
