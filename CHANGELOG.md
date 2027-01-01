@@ -6,11 +6,8 @@ Before pushing a new `vX.Y.Z` tag, add a matching `## [vX.Y.Z], YYYY-MM-DD` sect
 
 ## [Unreleased]
 
-### Added
-- No unreleased additions exist yet.
-
-### Fixed
-- No unreleased fixes exist yet.
+### Deprecated
+- **Laser Pumpkin Omni Inherit.** Moved `LaserPumpkinOmniInherit` to `archived/LaserPumpkinOmniInherit/` and removed it from `PvZ_fusion_mods.sln`, `build.bat`, `tools/CheckCompat.cs`, and future GitHub Release packages. Current PvZ Fusion versions already include Omni Pumpkin modifier inheritance in the base game, so shipping this mod in new bundles is redundant and risks stacking duplicate magnetic count or shield effects. Players on older game versions can still download the DLL from [v1.7.0](https://github.com/DeM3n/PvZ_fusion_mods/releases/tag/v1.7.0) or [v1.3.0](https://github.com/DeM3n/PvZ_fusion_mods/releases/tag/v1.3.0).
 
 ## [v1.7.0], 2027-01-01
 

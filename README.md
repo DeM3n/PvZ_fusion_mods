@@ -83,32 +83,7 @@ Replaces the generic placeholder **EndoFlame** preview on **Odyssey Synergy Modi
 
 ---
 
-### 4. Laser Pumpkin Omni Inherit (`LaserPumpkinOmniInherit.dll` — v1.2.3)
-
-**Laser Pumpkin** (`UltimatePumpkin`) and **Chaser Pumpkin** (`CherryUltimatePumpkin`) inherit both of **Omni Pumpkin**'s (`IFVPumpkin` / *多功能南瓜*) Odyssey modifiers:
-
-* **Magnetic System "Counts as 2" (`磁能科技`):** Every connected Laser/Chaser Pumpkin adds `+1` extra `magnetCount` (counting as **2**) to its entire Magnetic System network via `MagnetSystem.MagnetSystemUpdate` → `Plant.UpdateMagnetCount(int)`.
-* **Magnetic Shield "On Entry" (`磁力护盾`):**
-  * **Preserves Existing Shield on Conversion:** When `UltimatePumpkin.Samer()` converts an Omni Pumpkin into a Laser Pumpkin, the old Omni Pumpkin's remaining shield is preserved on the new Laser Pumpkin.
-  * **Triggers On-Entry Shield:** Whenever a Laser/Chaser Pumpkin enters the lawn (planted, fused, converted, or reloaded on a new stage), it grants `100 × magnetCount` shield to all magnetic plants in its connected Magnetic System.
-  * **Optional Next-Round Re-Apply:** Set `ReapplyShieldOnNextRound = true` to also re-trigger on `Board.StartNextRound`.
-
-#### Player Settings (`UserData/MelonPreferences.cfg` → `[LaserPumpkinOmniInherit]`)
-| Setting | Default | What it does |
-| :--- | :---: | :--- |
-| `Enabled` | `true` | Master switch |
-| `IncludeChaserPumpkin` | `true` | Also apply to Chaser Pumpkin (`CherryUltimatePumpkin`) |
-| `InheritMagnetSystemCount` | `true` | Count Laser/Chaser Pumpkins as 2 in Magnetic System when Omni's modifier is active |
-| `PreserveShieldOnConversion` | `true` | Keep Omni Pumpkin's remaining shield when converted by `Samer()` |
-| `InheritOnEntryShield` | `true` | Trigger Omni's on-entry Magnetic Shield when Laser/Chaser Pumpkin enters |
-| `ShieldPerMagnetPlant` | `100` | Shield per magnetic plant count on entry (`100 × magnetCount`) |
-| `ReapplyShieldOnNextRound` | `false` | Also re-trigger on-entry shield on `Board.StartNextRound` |
-| `OmniMagnetCountBuffId` | `-1` | Override `AdvBuff` ID for count-as-2 (`-1` = auto) |
-| `OmniShieldBuffId` | `-1` | Override `AdvBuff` ID for shield (`-1` = auto) |
-
----
-
-### 5. Affinity HUD TFT
+### 4. Affinity HUD TFT
 
 `AffinityHudTFT.dll` v1.2.0 replaces the plain text affinity banner in Investment Mode with a Teamfight Tactics style heads-up display on the left side of the screen.
 
@@ -141,7 +116,7 @@ Edit `[AffinityHudTFT]` in `UserData/MelonPreferences.cfg` after running the gam
 
 ---
 
-### 6. Investment Affinity Expanded
+### 5. Investment Affinity Expanded
 
 `InvestmentAffinityExpanded.dll` v1.1.0 assigns Investment Mode affinities to 35 Odyssey plants that PvZ Fusion v4.1 leaves unassigned, adds 1 expanded capstone milestone to 17 vanilla affinities, enforces SP Evolution unlock checks for SP plants, and adds custom affinity 19 Overchargers.
 
@@ -170,7 +145,7 @@ Edit `[InvestmentAffinityExpanded]` in `UserData/MelonPreferences.cfg` after run
 
 ---
 
-### 7. Ultimate Portal Sniper Fix
+### 6. Ultimate Portal Sniper Fix
 
 `UltimatePortalSniperFix.dll` v1.0.1 fixes two vanilla bugs in `UltimatePortalSniper` that drop 6-hit combo shots and freeze invincible zombies in stasis.
 
@@ -191,6 +166,17 @@ Edit `[UltimatePortalSniperFix]` in `UserData/MelonPreferences.cfg` after runnin
 | `IFrameSkipSeconds` | `1.5` | This setting controls how many seconds `UltimatePortalSniper` skips a zombie after a zero-damage hit. |
 | `DebugLog` | `false` | This setting prints retarget, stasis guard, and target skip events to the MelonLoader console. |
 | `DebugLogFile` | `false` | This setting writes debug logs to `UserData/UltimatePortalSniperFix.log`. |
+
+---
+
+## Archived mods
+
+### Laser Pumpkin Omni Inherit (`LaserPumpkinOmniInherit.dll`, archived after v1.7.0)
+
+This mod moved to `archived/LaserPumpkinOmniInherit/` and no longer builds or ships in releases after `v1.7.0`.
+
+* **Why it was archived.** Current PvZ Fusion builds include Omni Pumpkin modifier inheritance for Laser Pumpkin and Chaser Pumpkin in the base game. Shipping this mod in new release bundles is redundant and risks double-applying magnetic count or shield bonuses on updated game versions.
+* **Downloads for older game versions.** Players on older PvZ Fusion builds can still download `LaserPumpkinOmniInherit.dll` from [v1.7.0](../../releases/tag/v1.7.0) or [v1.3.0](../../releases/tag/v1.3.0).
 
 ---
 

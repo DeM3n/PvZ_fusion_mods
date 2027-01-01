@@ -160,30 +160,8 @@ public static class CheckCompat
         if (_broken == brokenBeforePlants)
             Console.WriteLine($"  [OK]     All {synergyPlants.Length} Synergy PlantType enum entries present");
 
-        // 4. LaserPumpkinOmniInherit
-        Console.WriteLine("\n[4] LaserPumpkinOmniInherit");
-        RequireProp("LaserPumpkinOmniInherit", "BoardEntity", "plants");
-        RequirePlantType("LaserPumpkinOmniInherit", "IFVPumpkin");
-        RequirePlantType("LaserPumpkinOmniInherit", "UltimatePumpkin");
-        RequirePlantType("LaserPumpkinOmniInherit", "CherryUltimatePumpkin");
-        RequireMethod("LaserPumpkinOmniInherit", "MagnetSystem", "MagnetSystemUpdate");
-        RequireMethod("LaserPumpkinOmniInherit", "MagnetSystem", "GetPlants");
-        RequireProp("LaserPumpkinOmniInherit", "MagnetSystem", "systems");
-        RequireProp("LaserPumpkinOmniInherit", "MagnetSystem", "plants");
-        RequireMethod("LaserPumpkinOmniInherit", "Plant", "UpdateMagnetCount");
-        RequireProp("LaserPumpkinOmniInherit", "Plant", "magnetCount");
-        RequireMethod("LaserPumpkinOmniInherit", "Plant", "GetShield");
-        RequireProp("LaserPumpkinOmniInherit", "Plant", "theShieldHealth");
-        RequireMethod("LaserPumpkinOmniInherit", "UltimatePumpkin", "Samer");
-        RequireMethod("LaserPumpkinOmniInherit", "SuperPumpkin", "Start");
-        RequireMethod("LaserPumpkinOmniInherit", "Board", "StartNextRound");
-        RequireProp("LaserPumpkinOmniInherit", "TravelMgr", "AdvBuffData");
-        RequireMethod("LaserPumpkinOmniInherit", "TravelMgr", "GetNormalBuff");
-        RequireMethod("LaserPumpkinOmniInherit", "TravelMgr", "RemoveNormalBuff");
-        RequireMethod("LaserPumpkinOmniInherit", "Lawnf", "TravelAdvanced");
-
-        // 5. AffinityHudTFT
-        Console.WriteLine("\n[5] AffinityHudTFT");
+        // 4. AffinityHudTFT
+        Console.WriteLine("\n[4] AffinityHudTFT");
         RequireMethod("AffinityHudTFT", "SynergyDisplay", "Start");
         RequireMethod("AffinityHudTFT", "SynergyDisplay", "UpdateText");
         RequireMethod("AffinityHudTFT", "SynergyDisplay", "OnPointerClick");
@@ -209,8 +187,8 @@ public static class CheckCompat
         RequireProp("AffinityHudTFT", "GameAPP", "spritePrefab");
         RequireProp("AffinityHudTFT", "GameAPP", "resourcesManager");
 
-        // 6. InvestmentAffinityExpanded
-        Console.WriteLine("\n[6] InvestmentAffinityExpanded");
+        // 5. InvestmentAffinityExpanded
+        Console.WriteLine("\n[5] InvestmentAffinityExpanded");
         RequireMethod("InvestmentAffinityExpanded", "SynergyManager", "InitializePlantSynergies");
         RequireMethod("InvestmentAffinityExpanded", "SynergyManager", "AddPlantSynergy");
         RequireMethod("InvestmentAffinityExpanded", "SynergyManager", "UpdateActiveSynergies");
@@ -286,8 +264,8 @@ public static class CheckCompat
         if (_broken == brokenBeforeExpanded)
             Console.WriteLine($"  [OK]     All {expandedPlants.Length} InvestmentAffinityExpanded PlantType enum entries present");
 
-        // 7. UltimatePortalSniperFix
-        Console.WriteLine("\n[7] UltimatePortalSniperFix");
+        // 6. UltimatePortalSniperFix
+        Console.WriteLine("\n[6] UltimatePortalSniperFix");
         RequirePlantType("UltimatePortalSniperFix", "UltimatePortalSniper");
         RequireMethod("UltimatePortalSniperFix", "PortalSniper", "OnPlantShoot");
         RequireMethod("UltimatePortalSniperFix", "PortalSniper", "Shoot1");
@@ -309,8 +287,8 @@ public static class CheckCompat
         RequireProp("UltimatePortalSniperFix", "Board", "zombieArray");
         RequireMethod("UltimatePortalSniperFix", "Lawnf", "TravelUltimate");
 
-        // 8. Silent Drift Checks (Enum Sizes / ID Blocks)
-        Console.WriteLine("\n[8] Silent Drift Checks (Enums & ID Blocks)");
+        // 7. Silent Drift Checks (Enum Sizes / ID Blocks)
+        Console.WriteLine("\n[7] Silent Drift Checks (Enums & ID Blocks)");
         var ultiVals = GetEnumValues("UltiBuff");
         if (ultiVals.Count == 56)
             Console.WriteLine($"  [OK]     UltiBuff count = {ultiVals.Count} (28 Ultimate plants)");
