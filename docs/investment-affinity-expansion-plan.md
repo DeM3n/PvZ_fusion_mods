@@ -1,9 +1,10 @@
 # Investment Mode affinity expansion plan
 
-This document records two changes implemented in `InvestmentAffinityExpanded.dll` v1.0.0 and `AffinityHudTFT.dll` v1.1.2 for PvZ Fusion v4.1:
+This document records three changes implemented in `InvestmentAffinityExpanded.dll` v1.1.0 and `AffinityHudTFT.dll` v1.2.0 for PvZ Fusion v4.1:
 
 1. Affinity assignments for 35 Odyssey plants that `SynergyManager._plantSynergies` leaves unassigned in Game v4.1, excluding `UltimateRedLunar` (302), plus an SP Evolution unlock gate for all 10 SP plants.
-2. Custom affinity 19 Overchargers (`SynergyType = 19`), which grants sequential Double Cast and an ability damage bonus to 5 ability-driven Ultimate plants.
+2. One expanded Imperial Jade capstone milestone for 17 vanilla affinities (all except `#10 Magnetrons`) matching their expanded pools, including custom gameplay hooks for `#6 Cold Core` threshold 3 and secondary-stat top-up hooks for `#2`, `#4`, `#7`, `#11`, and `#16`.
+3. Custom affinity 19 Overchargers (`SynergyType = 19`), which grants sequential Double Cast and an ability damage bonus to 5 ability-driven Ultimate plants.
 
 The vanilla baseline comes from [07-investment-affinities-and-gaps.md](07-investment-affinities-and-gaps.md) and the live Game v4.1 runtime dump (`SynergyDump.json`).
 
@@ -124,7 +125,7 @@ In vanilla Investment Mode, buying a regular Weak-Ultimate modifier (`AdvBuff 0`
 | `UltimateCattail` | 958 | `UltimateCattail` | Prometheus Liontail | Rolls on `AnimLaserUp`. After `AnimLaserOver` plus 0.15s, calls `ChargeByFire(300)` while restoring prior plant health so it triggers a second Heatbeam without double healing. | `Zombie.TakeDamage` prefix scales `UltimateCattail` damage inside `AttributeEvent`. |
 | `UltimateIceDoom` | 981 | `UltimateIceDoom` | Ultimate Frost-God Doom-shroom | Postfixes on `AnimPortal` and `Explode(col, row)` schedule a second call 0.35s later under a per-instance echo guard. | `Zombie.TakeDamage` prefix scales `UltimateIceDoom` damage inside `AnimPortal`, `Explode`, and `ActionOnZombie`. |
 | `UltimateHelmetGatling` | 985 | `UltimateHelmetGatling` (`SuperSnowGatling`) | Giga-Football Gatling | `SuperSnowGatling.SuperShoot(float timer)` prefix filtered to 985 doubles `timer` from 5.0s to 10.0s when overdrive starts. | `SuperSnowGatling.SuperShoot(angle, speed, x, y, mw, int dmg)` prefix filtered to 985 scales storm bullet `dmg` by `(1 + dmgBonus)`. |
-| `UltimatePortalSniper` | 986 | `PortalSniper` (`SniperPea`) | Ultimate Time-Space Sniper | `AttackZombie` postfix on headshots or inside `OnPlantShoot` schedules a follow-up strike 0.15s later. `IsZombieStrikeable` checks Unity lifetime, `beforeDying`, `ZombieStatus.Dying`, and `zombie.col` before striking or retargeting via `SearchZombie`. | `AttackZombie` prefix scales `damage` by `(1 + dmgBonus)` on headshots and inside `OnPlantShoot`. |
+| `UltimatePortalSniper` | 986 | `PortalSniper` (`SniperPea`) | Ultimate Time-Space Sniper | `OnPlantShoot` prefix/postfix detects `attributeCount` `7→0` wrap to arm the combo, `Shoot1` prefix/finalizer consumes it and rolls once for the volley, and `AttackZombie` postfix schedules follow-up strikes 0.15s later (for headshots or armed 6-hit combo hits). `IsZombieStrikeable` checks Unity lifetime, `beforeDying`, `ZombieStatus.Dying`, and `zombie.col` before striking or retargeting via `SearchZombie`. | `AttackZombie` prefix scales `damage` by `(1 + dmgBonus)` on non-echo headshots and armed 6-hit combo hits inside `Shoot1`. |
 
 ## 5. Implementation architecture
 
@@ -135,6 +136,8 @@ The mod lives in `src/InvestmentAffinityExpanded/`:
 - `InvestmentAffinityExpanded.csproj` targets .NET 6.0 with MelonLoader, 0Harmony, Il2CppInterop.Runtime, Il2Cppmscorlib, Assembly-CSharp, UnityEngine.CoreModule, UnityEngine.UI, UnityEngine.UIModule, and Unity.TextMeshPro.
 - `InvestmentAffinityExpandedMod.cs` defines MelonPreferences, startup symbol checks, Harmony patches, SP unlock filtering, and the compatibility circuit breaker.
 - `AffinityTable.cs` stores the 35-plant expansion table, the 5 SP Evolution unlock rules, and the 5-plant Overchargers roster.
+- `ExpandedMilestones.cs` dynamically patches `GetAllData()`, `OnBoardStart()`, and `GalaxyGuardians.Star()` on concrete `BaseSynergyData` subclasses to append the 17 Imperial Jade capstone milestones (all vanilla affinities except `#10 Magnetrons`) with dynamic pool guards and O(1) active-capstone bitmask caching.
+- `ColdCoreAffinity.cs` implements the `#6 Cold Core` threshold 3 capstone effect (global +25% independent damage, +15% damage reduction, and 20-second Glacial Pulse).
 - `OverchargersAffinity.cs` defines `OverchargersSynergyData` and the delayed sequential execution queue for all 5 Overchargers plants.
 
 The project is registered in `PvZ_fusion_mods.sln`, `build.bat`, and `tools/CheckCompat.cs`.
@@ -146,6 +149,6 @@ The project is registered in `PvZ_fusion_mods.sln`, `build.bat`, and `tools/Chec
 - `SynergyManager.UpdateActiveSynergies` prefix filters locked SP plants and temporarily removes key 19 from `_plantSynergies` so vanilla dictionary seeding for keys 1 through 18 runs without throwing `KeyNotFoundException`. A `HarmonyLib.Priority.First` postfix restores key 19 and counts active Overchargers plants before `AffinityHudTFT` refreshes.
 - `SynergyManager.GetAllSynergyTypes` postfix appends key 19 so both vanilla menus and `AffinityHudTFT` display all 19 affinities.
 - `SynergyDisplay.GetText` and `SynergyNode.InitNode` postfixes replace raw `"19"` labels with `"Overchargers"`.
-- `AffinityHudTFT` v1.1.2 maps key 19 to `"Overchargers"` in `AffinityDataCollector.cs` and packs a 96 by 96 monochrome twin-lightning icon as emblem 19 in `src/AffinityHudTFT/Resources/affinity-icons.bin`.
+- `AffinityHudTFT` v1.2.0 maps key 19 to `"Overchargers"` in `AffinityDataCollector.cs`, packs a 96 by 96 monochrome twin-lightning icon as emblem 19 in `src/AffinityHudTFT/Resources/affinity-icons.bin`, and renders any threshold strictly above each affinity's vanilla maximum as the 6th tier **Imperial Jade** (`AffinityVisualTier.ImperialJade = 5`) with rotating internal crystal refraction, twinkling corner stars, and drifting banner motes.
 
 Back: [07. Investment Mode Affinities and Missing-Plant Gap Audit](07-investment-affinities-and-gaps.md) | Index: [Documentation Home](README.md)

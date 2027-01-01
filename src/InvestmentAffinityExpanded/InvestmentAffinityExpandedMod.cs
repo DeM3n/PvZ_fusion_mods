@@ -7,7 +7,7 @@ using Il2Cpp;
 using MelonLoader;
 using UnityEngine;
 
-[assembly: MelonInfo(typeof(InvestmentAffinityExpanded.InvestmentAffinityExpandedMod), "InvestmentAffinityExpanded", "1.0.0", "DeM3n")]
+[assembly: MelonInfo(typeof(InvestmentAffinityExpanded.InvestmentAffinityExpandedMod), "InvestmentAffinityExpanded", "1.1.0", "DeM3n")]
 [assembly: MelonGame(null, null)]
 
 namespace InvestmentAffinityExpanded
@@ -21,8 +21,10 @@ namespace InvestmentAffinityExpanded
         private static MelonPreferences_Entry<bool>? _prefStrongUltis;
         private static MelonPreferences_Entry<bool>? _prefWeakUltis;
         private static MelonPreferences_Entry<bool>? _prefOverchargers;
+        private static MelonPreferences_Entry<bool>? _prefExpandedMilestones;
         private static MelonPreferences_Entry<bool>? _prefRequireSpUnlock;
         private static MelonPreferences_Entry<bool>? _prefLogOverchargers;
+        private static MelonPreferences_Entry<bool>? _prefLogMilestones;
 
         private static bool _compatDisabled;
         private static readonly HashSet<string> _loggedOnce = new();
@@ -33,8 +35,10 @@ namespace InvestmentAffinityExpanded
         internal static bool EnableStrongUltimates => _prefStrongUltis?.Value ?? true;
         internal static bool EnableWeakUltimates => _prefWeakUltis?.Value ?? true;
         internal static bool EnableOverchargers => _prefOverchargers?.Value ?? true;
+        internal static bool EnableExpandedMilestones => _prefExpandedMilestones?.Value ?? true;
         internal static bool RequireSpUnlockForAffinity => _prefRequireSpUnlock?.Value ?? true;
         internal static bool LogOverchargersProcs => _prefLogOverchargers?.Value ?? false;
+        internal static bool LogExpandedMilestones => _prefLogMilestones?.Value ?? false;
 
         internal static void LogInfo(string msg) => _log?.Msg(msg);
 
@@ -86,30 +90,42 @@ namespace InvestmentAffinityExpanded
             _prefSubSpecies   = cfg.CreateEntry("EnableMissingSubSpecies", true, "Group 2: Assign affinities to 7 missing Sub-Species");
             _prefStrongUltis  = cfg.CreateEntry("EnableStrongUltimates", true, "Group 3: Assign affinities to 8 missing Strong-Ultimate plants");
             _prefWeakUltis       = cfg.CreateEntry("EnableWeakUltimates", true, "Group 4: Assign affinities to 14 missing Weak-Ultimate plants");
-            _prefOverchargers    = cfg.CreateEntry("EnableOverchargersAffinity", true, "Custom Affinity #19 (Overchargers): Sequential Double Cast & Ability DMG Bonus");
-            _prefRequireSpUnlock = cfg.CreateEntry("RequireSpUnlockForAffinity", true, "Require SP Evolution unlock (AdvBuff 7000-7004) before SP plants contribute to Affinities");
-            _prefLogOverchargers = cfg.CreateEntry("DebugLogOverchargers", false, "Debug: log to MelonLoader console whenever Overchargers (#19) Double Cast activates");
+            _prefOverchargers       = cfg.CreateEntry("EnableOverchargersAffinity", true, "Custom Affinity #19 (Overchargers): Sequential Double Cast & Ability DMG Bonus");
+            _prefExpandedMilestones = cfg.CreateEntry("EnableExpandedMilestones", true, "Add 1 expanded Imperial Jade capstone milestone to 17 vanilla affinities (all except Magnetrons)");
+            _prefRequireSpUnlock    = cfg.CreateEntry("RequireSpUnlockForAffinity", true, "Require SP Evolution unlock (AdvBuff 7000-7004) before SP plants contribute to Affinities");
+            _prefLogOverchargers    = cfg.CreateEntry("DebugLogOverchargers", false, "Debug: log to MelonLoader console whenever Overchargers (#19) Double Cast activates");
+            _prefLogMilestones      = cfg.CreateEntry("DebugLogExpandedMilestones", false, "Debug: log expanded milestone top-ups & Cold Core Glacial Pulses to MelonLoader console");
 
             RunStartupSelfCheck();
             ApplyPatches();
 
-            LoggerInstance.Msg("InvestmentAffinityExpanded v1.0.0 initialized.");
+            LoggerInstance.Msg("InvestmentAffinityExpanded v1.1.0 initialized.");
         }
 
         public override void OnSceneWasLoaded(int buildIndex, string sceneName)
         {
             OverchargersAffinity.ResetRuntimeState();
+            ExpandedMilestones.ResetRuntimeState();
+            ColdCoreAffinity.ResetRuntimeState();
         }
 
         public override void OnUpdate()
         {
-            if (!Enabled || !EnableOverchargers)
+            if (!Enabled)
                 return;
 
             try
             {
-                OverchargersAffinity.EnsureSynergyDataRegistered();
-                OverchargersAffinity.ProcessDelayedActions();
+                if (EnableOverchargers)
+                {
+                    OverchargersAffinity.EnsureSynergyDataRegistered();
+                    OverchargersAffinity.ProcessDelayedActions();
+                }
+
+                if (EnableExpandedMilestones)
+                {
+                    ColdCoreAffinity.Tick();
+                }
             }
             catch (Exception ex)
             {
@@ -153,7 +169,10 @@ namespace InvestmentAffinityExpanded
             Check(typeof(SuperSnowGatling), nameof(SuperSnowGatling.SuperShoot), new[] { typeof(float) });
             Check(typeof(PortalSniper), nameof(PortalSniper.AttackZombie));
             Check(typeof(PortalSniper), nameof(PortalSniper.OnPlantShoot));
+            Check(typeof(PortalSniper), nameof(PortalSniper.Shoot1));
             Check(typeof(Zombie), nameof(Zombie.TakeDamage));
+            Check(typeof(Plant), nameof(Plant.TakeDamage));
+            Check(typeof(TravelStore), nameof(TravelStore.Start));
 
             if (missing == 0)
                 _log?.Msg($"[InvestmentAffinityExpanded] Startup self-check passed (Game v{gameVer}, all core symbols verified).");
@@ -218,14 +237,28 @@ namespace InvestmentAffinityExpanded
             // Overchargers Plant #5: UltimatePortalSniper (986)
             PatchSafe(typeof(PortalSniper), nameof(PortalSniper.OnPlantShoot), null,
                 prefix: nameof(Patch_PortalSniper_OnPlantShoot_Prefix),
-                finalizer: nameof(Patch_PortalSniper_OnPlantShoot_Finalizer));
+                postfix: nameof(Patch_PortalSniper_OnPlantShoot_Postfix));
+            PatchSafe(typeof(PortalSniper), nameof(PortalSniper.Shoot1), null,
+                prefix: nameof(Patch_PortalSniper_Shoot1_Prefix),
+                finalizer: nameof(Patch_PortalSniper_Shoot1_Finalizer));
             PatchSafe(typeof(PortalSniper), nameof(PortalSniper.AttackZombie), null,
                 prefix: nameof(Patch_PortalSniper_AttackZombie_Prefix),
                 postfix: nameof(Patch_PortalSniper_AttackZombie_Postfix));
 
-            // Shared Zombie.TakeDamage scaling for Cattail Heatbeam & IceDoom
+            // Shared Zombie.TakeDamage scaling for Overchargers, Cold Core (#6), & Lingering Attackers (#16)
             PatchSafe(typeof(Zombie), nameof(Zombie.TakeDamage), null,
                 prefix: nameof(Patch_Zombie_TakeDamage_Prefix));
+
+            // Global damage reduction hook for Cold Core (#6) Capstone (3/3)
+            PatchSafe(typeof(Plant), nameof(Plant.TakeDamage), null,
+                prefix: nameof(Patch_Plant_TakeDamage_Prefix));
+
+            // Tactician Squad (#4) Capstone (20/20) TravelStore reroll top-up
+            PatchSafe(typeof(TravelStore), nameof(TravelStore.Start), null,
+                postfix: nameof(Patch_TravelStore_Start_Postfix));
+
+            // Dynamic concrete BaseSynergyData subclass patches for all 18 expanded capstone milestones
+            ExpandedMilestones.ApplyConcreteSynergyPatches(HarmonyInstance);
         }
 
         private void PatchSafe(Type targetType, string methodName, Type[]? paramTypes,
@@ -461,39 +494,44 @@ namespace InvestmentAffinityExpanded
         [HarmonyPriority(HarmonyLib.Priority.First)]
         private static void Patch_UpdateActiveSynergies_Postfix(SynergyManager __instance, Il2CppSystem.Collections.Generic.List<PlantType> currentPlants)
         {
-            if (!Enabled || !EnableOverchargers || !IsValid(__instance))
+            if (!Enabled || !IsValid(__instance))
                 return;
 
             try
             {
-                RestoreOverchargersPlantLinks(__instance);
-                EnsureOverchargersManagerBuckets(__instance);
-
-                var activeDict = __instance._activeSynergies;
-                if (activeDict != null)
+                if (EnableOverchargers)
                 {
-                    var stOver = AffinityTable.OverchargersType;
-                    var activeList = activeDict[stOver];
-                    if (activeList == null)
-                    {
-                        activeList = new Il2CppSystem.Collections.Generic.List<PlantType>();
-                        activeDict[stOver] = activeList;
-                    }
-                    else
-                    {
-                        activeList.Clear();
-                    }
+                    RestoreOverchargersPlantLinks(__instance);
+                    EnsureOverchargersManagerBuckets(__instance);
 
-                    if (currentPlants != null)
+                    var activeDict = __instance._activeSynergies;
+                    if (activeDict != null)
                     {
-                        for (int i = 0; i < currentPlants.Count; i++)
+                        var stOver = AffinityTable.OverchargersType;
+                        var activeList = activeDict[stOver];
+                        if (activeList == null)
                         {
-                            var pt = currentPlants[i];
-                            if (AffinityTable.IsOverchargersPlant(pt) && !activeList.Contains(pt))
-                                activeList.Add(pt);
+                            activeList = new Il2CppSystem.Collections.Generic.List<PlantType>();
+                            activeDict[stOver] = activeList;
+                        }
+                        else
+                        {
+                            activeList.Clear();
+                        }
+
+                        if (currentPlants != null)
+                        {
+                            for (int i = 0; i < currentPlants.Count; i++)
+                            {
+                                var pt = currentPlants[i];
+                                if (AffinityTable.IsOverchargersPlant(pt) && !activeList.Contains(pt))
+                                    activeList.Add(pt);
+                            }
                         }
                     }
                 }
+
+                ExpandedMilestones.RefreshActiveCapstoneCache(__instance);
             }
             catch (Exception ex)
             {
@@ -724,15 +762,32 @@ namespace InvestmentAffinityExpanded
             catch (Exception ex) { HandleException("gatling_dmg", "SuperSnowGatling.SuperShoot(storm)", ex); }
         }
 
-        private static void Patch_PortalSniper_OnPlantShoot_Prefix()
+        private static void Patch_PortalSniper_OnPlantShoot_Prefix(PortalSniper __instance, out int __state)
         {
-            if (Enabled && EnableOverchargers)
-                OverchargersAffinity.EnterPortalSniperCombo();
+            __state = -1;
+            if (!Enabled || !EnableOverchargers) return;
+            try { OverchargersAffinity.OnPortalSniperPlantShootPrefix(__instance, out __state); }
+            catch (Exception ex) { HandleException("sniper_onshoot_pre", "PortalSniper.OnPlantShoot", ex); }
         }
 
-        private static void Patch_PortalSniper_OnPlantShoot_Finalizer()
+        private static void Patch_PortalSniper_OnPlantShoot_Postfix(PortalSniper __instance, int __state)
         {
-            OverchargersAffinity.ExitPortalSniperCombo();
+            if (!Enabled || !EnableOverchargers || __state <= 0) return;
+            try { OverchargersAffinity.OnPortalSniperPlantShootPostfix(__instance, __state); }
+            catch (Exception ex) { HandleException("sniper_onshoot_post", "PortalSniper.OnPlantShoot", ex); }
+        }
+
+        private static void Patch_PortalSniper_Shoot1_Prefix(PortalSniper __instance, out bool __state)
+        {
+            __state = false;
+            if (!Enabled || !EnableOverchargers) return;
+            try { OverchargersAffinity.OnPortalSniperShoot1Prefix(__instance, out __state); }
+            catch (Exception ex) { HandleException("sniper_shoot1_pre", "PortalSniper.Shoot1", ex); }
+        }
+
+        private static void Patch_PortalSniper_Shoot1_Finalizer(bool __state)
+        {
+            OverchargersAffinity.OnPortalSniperShoot1Finalizer(__state);
         }
 
         private static void Patch_PortalSniper_AttackZombie_Prefix(PortalSniper __instance, ref int damage, out bool __state)
@@ -752,9 +807,33 @@ namespace InvestmentAffinityExpanded
 
         private static void Patch_Zombie_TakeDamage_Prefix(ref int theDamage, PlantType reportType)
         {
-            if (!Enabled || !EnableOverchargers) return;
-            try { OverchargersAffinity.OnZombieTakeDamagePrefix(ref theDamage, reportType); }
+            if (!Enabled) return;
+            try
+            {
+                if (EnableOverchargers)
+                    OverchargersAffinity.OnZombieTakeDamagePrefix(ref theDamage, reportType);
+
+                if (EnableExpandedMilestones)
+                {
+                    ExpandedMilestones.OnZombieTakeDamagePrefix(ref theDamage, reportType);
+                    ColdCoreAffinity.OnZombieTakeDamagePrefix(ref theDamage);
+                }
+            }
             catch (Exception ex) { HandleException("zombie_dmg", "Zombie.TakeDamage", ex); }
+        }
+
+        private static void Patch_Plant_TakeDamage_Prefix(ref int damage)
+        {
+            if (!Enabled || !EnableExpandedMilestones) return;
+            try { ColdCoreAffinity.OnPlantTakeDamagePrefix(ref damage); }
+            catch (Exception ex) { HandleException("plant_dmg", "Plant.TakeDamage", ex); }
+        }
+
+        private static void Patch_TravelStore_Start_Postfix(TravelStore __instance)
+        {
+            if (!Enabled || !EnableExpandedMilestones) return;
+            try { ExpandedMilestones.OnTravelStoreStartPostfix(__instance); }
+            catch (Exception ex) { HandleException("store_start", "TravelStore.Start", ex); }
         }
     }
 }

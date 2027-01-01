@@ -7,7 +7,7 @@ using Il2Cpp;
 using MelonLoader;
 using UnityEngine;
 
-[assembly: MelonInfo(typeof(AffinityHudTFT.AffinityHudMod), "Affinity HUD TFT", "1.1.2", "DeM3n")]
+[assembly: MelonInfo(typeof(AffinityHudTFT.AffinityHudMod), "Affinity HUD TFT", "1.2.0", "DeM3n")]
 [assembly: MelonGame("LanPiaoPiao", "PlantsVsZombiesRH")]
 
 namespace AffinityHudTFT
@@ -94,9 +94,9 @@ namespace AffinityHudTFT
             CheckMethod(typeof(SynergyManager), nameof(SynergyManager.UpdateActiveSynergies));
 
             if (missing == 0)
-                LoggerInstance.Msg($"AffinityHudTFT v1.1.2 initialized (Game v{gameVer}, all 5 hooks verified).");
+                LoggerInstance.Msg($"AffinityHudTFT v1.2.0 initialized (Game v{gameVer}, all 5 hooks verified).");
             else
-                LoggerInstance.Warning($"AffinityHudTFT v1.1.2 initialized with {missing} missing hook(s) on Game v{gameVer}.");
+                LoggerInstance.Warning($"AffinityHudTFT v1.2.0 initialized with {missing} missing hook(s) on Game v{gameVer}.");
         }
 
         public override void OnInitializeMelon()
@@ -109,7 +109,7 @@ namespace AffinityHudTFT
             _startCollapsed = _cfg.CreateEntry("StartCollapsed", false, "Start collapsed to compact hex rail");
             _hideInactiveAffinities = _cfg.CreateEntry("HideInactiveAffinities", false, "Hide affinities that have not reached their first threshold");
             _showZeroCountAffinities = _cfg.CreateEntry("ShowZeroCountAffinities", false, "Also show affinities with 0 unlocked plants");
-            _prismaticAnimation = _cfg.CreateEntry("PrismaticAnimation", true, "Enable subtle holographic shimmer on max-tier (Diamond) affinities");
+            _prismaticAnimation = _cfg.CreateEntry("PrismaticAnimation", true, "Enable animated visual effects on Diamond and Imperial Jade affinities");
             _showPlantIconsInTooltip = _cfg.CreateEntry("ShowPlantIconsInTooltip", true, "Show mini plant icon grid inside the hover tooltip");
             _maxVisibleRows = _cfg.CreateEntry("MaxVisibleRows", 10, "Maximum number of affinity rows shown at once");
 

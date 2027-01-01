@@ -15,16 +15,21 @@ namespace AffinityHudTFT
         Bronze = 1,
         Silver = 2,
         Gold = 3,
-        Diamond = 4
+        Diamond = 4,
+        ImperialJade = 5
     }
 
     internal static class ProceduralSprites
     {
         private static bool _initialized;
 
-        internal static Sprite[] HexSprites { get; } = new Sprite[5];
+        internal static Sprite[] HexSprites { get; } = new Sprite[6];
         internal static Sprite? ObsidianBannerSprite { get; private set; }
         internal static Sprite? ObsidianBannerHoverSprite { get; private set; }
+        internal static Sprite? JadeBannerSprite { get; private set; }
+        internal static Sprite? JadeBannerHoverSprite { get; private set; }
+        internal static Sprite? JadeRefractionSprite { get; private set; }
+        internal static Sprite? CrystalStarSprite { get; private set; }
         internal static Sprite? RoundedPillSprite { get; private set; }
         internal static Sprite? RoundedBorderSprite { get; private set; }
         internal static Sprite? TooltipBgSprite { get; private set; }
@@ -47,6 +52,7 @@ namespace AffinityHudTFT
             HexSprites[(int)AffinityVisualTier.Silver] = CreateHexSprite(AffinityVisualTier.Silver);
             HexSprites[(int)AffinityVisualTier.Gold] = CreateHexSprite(AffinityVisualTier.Gold);
             HexSprites[(int)AffinityVisualTier.Diamond] = CreateHexSprite(AffinityVisualTier.Diamond);
+            HexSprites[(int)AffinityVisualTier.ImperialJade] = CreateHexSprite(AffinityVisualTier.ImperialJade);
 
             ObsidianBannerSprite = CreateGradientBannerSprite(
                 new Color(0.047f, 0.067f, 0.090f, 0.96f),
@@ -59,6 +65,21 @@ namespace AffinityHudTFT
                 new Color(0.106f, 0.157f, 0.204f, 0.95f),
                 new Color(0.075f, 0.110f, 0.149f, 0.82f),
                 new Color(1f, 1f, 1f, 0.34f));
+
+            JadeBannerSprite = CreateGradientBannerSprite(
+                new Color(0.020f, 0.078f, 0.086f, 0.98f),
+                new Color(0.039f, 0.196f, 0.165f, 0.94f),
+                new Color(0.031f, 0.110f, 0.094f, 0.86f),
+                new Color(0.431f, 0.906f, 0.718f, 0.42f));
+
+            JadeBannerHoverSprite = CreateGradientBannerSprite(
+                new Color(0.031f, 0.118f, 0.125f, 0.99f),
+                new Color(0.055f, 0.267f, 0.220f, 0.96f),
+                new Color(0.043f, 0.157f, 0.133f, 0.90f),
+                new Color(0.655f, 0.953f, 0.816f, 0.64f));
+
+            JadeRefractionSprite = CreateJadeRefractionSprite(96);
+            CrystalStarSprite = CreateCrystalStarSprite(32);
 
             RoundedPillSprite = CreateRoundedRectSprite(48, 48, 9f, 1.5f,
                 Color.white, new Color(1f, 1f, 1f, 0.95f), fillInterior: true);
@@ -142,6 +163,7 @@ namespace AffinityHudTFT
             AffinityVisualTier.Silver => new Color(0.165f, 0.212f, 0.259f, 0.92f),
             AffinityVisualTier.Gold => new Color(0.282f, 0.208f, 0.055f, 0.94f),
             AffinityVisualTier.Diamond => new Color(0.094f, 0.204f, 0.290f, 0.94f),
+            AffinityVisualTier.ImperialJade => new Color(0.024f, 0.306f, 0.231f, 0.96f),
             _ => new Color(0.110f, 0.141f, 0.173f, 0.88f),
         };
 
@@ -151,6 +173,7 @@ namespace AffinityHudTFT
             AffinityVisualTier.Silver => new Color(0.769f, 0.839f, 0.902f, 0.48f),
             AffinityVisualTier.Gold => new Color(0.980f, 0.800f, 0.082f, 0.58f),
             AffinityVisualTier.Diamond => new Color(0.647f, 0.953f, 0.988f, 0.78f),
+            AffinityVisualTier.ImperialJade => new Color(0.431f, 0.906f, 0.718f, 0.88f),
             _ => new Color(0.580f, 0.639f, 0.722f, 0.20f),
         };
 
@@ -160,6 +183,7 @@ namespace AffinityHudTFT
             AffinityVisualTier.Silver => new Color(0.945f, 0.961f, 0.976f, 1f),
             AffinityVisualTier.Gold => new Color(0.996f, 0.941f, 0.541f, 1f),
             AffinityVisualTier.Diamond => Color.white,
+            AffinityVisualTier.ImperialJade => new Color(0.925f, 0.992f, 0.961f, 1f),
             _ => new Color(0.580f, 0.639f, 0.722f, 1f),
         };
 
@@ -170,6 +194,7 @@ namespace AffinityHudTFT
             AffinityVisualTier.Silver => new Color(0.09f, 0.13f, 0.17f, 0.96f),
             AffinityVisualTier.Gold => new Color(0.17f, 0.10f, 0.00f, 0.96f),
             AffinityVisualTier.Diamond => new Color(0.05f, 0.09f, 0.15f, 0.96f),
+            AffinityVisualTier.ImperialJade => new Color(0.012f, 0.118f, 0.082f, 0.97f),
             _ => Color.white
         };
 
@@ -252,8 +277,46 @@ namespace AffinityHudTFT
                     // Subtle inner facet ring
                     else if (MathF.Abs(dBevel) < 1.3f)
                     {
-                        float ringAlpha = (1f - MathF.Abs(dBevel) / 1.3f) * (tier == AffinityVisualTier.Diamond ? 0.58f : 0.24f);
+                        float ringStrength = tier == AffinityVisualTier.ImperialJade ? 0.64f
+                            : (tier == AffinityVisualTier.Diamond ? 0.58f : 0.24f);
+                        float ringAlpha = (1f - MathF.Abs(dBevel) / 1.3f) * ringStrength;
                         baseCol = Color.Lerp(baseCol, Color.white, ringAlpha);
+                    }
+
+                    // Imperial Jade 6-wedge crystal facets & translucent glassy center table
+                    if (tier == AffinityVisualTier.ImperialJade && dInner <= -1.0f)
+                    {
+                        float tableR = outerR * 0.62f;
+                        float dTable = HexSdf(dy, dx, tableR);
+                        if (dTable > 0f)
+                        {
+                            // 6 angular wedges around outer bevel for cut-jade refraction
+                            float ang = MathF.Atan2(dy, dx); // radians [-pi, pi]
+                            float deg = ang * (180f / MathF.PI) + 90f;
+                            if (deg < 0f) deg += 360f;
+                            int wedge = ((int)(deg / 60f)) % 6;
+                            if (wedge == 0 || wedge == 5)
+                                baseCol = Color.Lerp(baseCol, new Color(0.996f, 0.976f, 0.765f, 1f), 0.28f);
+                            else if (wedge == 1 || wedge == 4)
+                                baseCol = Color.Lerp(baseCol, new Color(0.655f, 0.953f, 0.816f, 1f), 0.18f);
+                            else
+                                baseCol = Color.Lerp(baseCol, new Color(0.008f, 0.173f, 0.133f, 1f), 0.26f);
+                        }
+                        else
+                        {
+                            // Glassy translucent bright heart so dark engraved emblem pops cleanly
+                            float distFromSpot = MathF.Sqrt(
+                                (dx + outerR * 0.10f) * (dx + outerR * 0.10f) +
+                                (dy - outerR * 0.14f) * (dy - outerR * 0.14f));
+                            float sheen = Clamp01(1f - distFromSpot / (outerR * 0.76f));
+                            baseCol = Color.Lerp(baseCol, new Color(0.941f, 0.992f, 0.980f, 1f), sheen * 0.56f);
+                        }
+
+                        if (MathF.Abs(dTable) < 1.15f)
+                        {
+                            float tAlpha = (1f - MathF.Abs(dTable) / 1.15f) * 0.52f;
+                            baseCol = Color.Lerp(baseCol, Color.white, tAlpha);
+                        }
                     }
 
                     // Prismatic inner crystalline sheen
@@ -262,8 +325,8 @@ namespace AffinityHudTFT
                         baseCol = Color.Lerp(baseCol, Color.white, 0.34f);
                     }
 
-                    // Slight dark inner bevel depth on non-diamond
-                    if (tier != AffinityVisualTier.Diamond && dInner < 0f && dBevel > 0f)
+                    // Slight dark inner bevel depth on non-diamond / non-jade
+                    if (tier != AffinityVisualTier.Diamond && tier != AffinityVisualTier.ImperialJade && dInner < 0f && dBevel > 0f)
                     {
                         baseCol = Color.Lerp(baseCol, Color.black, 0.14f);
                     }
@@ -309,6 +372,17 @@ namespace AffinityHudTFT
                         new Color(0.576f, 0.773f, 0.992f, 1f), // sky blue
                         new Color(0.769f, 0.710f, 0.992f, 1f)); // lavender
                 }
+                case AffinityVisualTier.ImperialJade:
+                {
+                    // Variant B: Prismatic Glass Imperial Jade (aqua -> imperial emerald -> chartreuse gold -> deep viridian)
+                    float u = Clamp01(((dx / r) * 0.52f - (dy / r) * 0.48f) * 0.56f + 0.5f);
+                    return MultiLerp5(u,
+                        new Color(0.600f, 0.965f, 0.894f, 1f), // #99F6E4 aqua jade
+                        new Color(0.204f, 0.827f, 0.600f, 1f), // #34D399 bright emerald
+                        new Color(0.851f, 0.976f, 0.616f, 1f), // #D9F99D chartreuse jade-gold
+                        new Color(0.063f, 0.725f, 0.506f, 1f), // #10B981 imperial emerald
+                        new Color(0.024f, 0.373f, 0.275f, 1f)); // #065F46 deep viridian
+                }
                 default:
                     return Color.gray;
             }
@@ -321,6 +395,10 @@ namespace AffinityHudTFT
             AffinityVisualTier.Silver => Color.Lerp(new Color(0.96f, 0.98f, 1.00f, 1f), new Color(0.55f, 0.63f, 0.70f, 1f), t),
             AffinityVisualTier.Gold => Color.Lerp(new Color(1.00f, 0.96f, 0.72f, 1f), new Color(0.78f, 0.54f, 0.05f, 1f), t),
             AffinityVisualTier.Diamond => Color.white,
+            AffinityVisualTier.ImperialJade => MultiLerp(t,
+                new Color(1.000f, 1.000f, 1.000f, 1f),  // platinum white
+                new Color(0.655f, 0.953f, 0.816f, 1f),  // pale jade mint
+                new Color(0.992f, 0.902f, 0.541f, 1f)), // champagne gold
             _ => Color.gray
         };
 
@@ -462,6 +540,80 @@ namespace AffinityHudTFT
                     float dy = (y + 0.5f) - half;
                     float d = MathF.Sqrt(dx * dx + dy * dy) - r;
                     float a = Clamp01(0.5f - d);
+                    pixels[y * size + x] = (Color32)new Color(1f, 1f, 1f, a);
+                }
+            }
+
+            tex.SetPixels32(pixels);
+            return FinishSprite(tex);
+        }
+
+        /// <summary>
+        /// Circularly-feathered crystal refraction sheen disc inscribed strictly inside the hexagon
+        /// so rotating it simulates glossy Imperial Jade internal refraction with zero rim bleed.
+        /// </summary>
+        private static Sprite CreateJadeRefractionSprite(int size)
+        {
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            var pixels = new Il2CppStructArray<Color32>(size * size);
+            float half = size * 0.5f;
+            float maxR = size * 0.355f; // Safely inside hex apothem (~0.42 * size) at all rotation angles
+
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float dx = (x + 0.5f) - half;
+                    float dy = (y + 0.5f) - half;
+                    float dist = MathF.Sqrt(dx * dx + dy * dy);
+                    float radialMask = Clamp01(1f - MathF.Pow(dist / maxR, 2.2f));
+                    if (radialMask <= 0.002f)
+                    {
+                        pixels[y * size + x] = new Color32(0, 0, 0, 0);
+                        continue;
+                    }
+
+                    // Diagonal crystal light band + warm jade-gold secondary edge
+                    float bandDist = MathF.Abs(dy * 0.92f - dx * 0.38f) / maxR;
+                    float band = Clamp01(1f - bandDist / 0.42f);
+                    band = band * band;
+
+                    Color tint = Color.Lerp(
+                        new Color(0.941f, 0.992f, 0.980f, 1f), // crystal jade-white
+                        new Color(0.996f, 0.941f, 0.541f, 1f), // warm chartreuse-gold
+                        Clamp01((dx / maxR) * 0.5f + 0.5f));
+
+                    float alpha = band * radialMask * 0.58f;
+                    tint.a = alpha;
+                    pixels[y * size + x] = (Color32)tint;
+                }
+            }
+
+            tex.SetPixels32(pixels);
+            return FinishSprite(tex);
+        }
+
+        /// <summary>
+        /// Anti-aliased 4-point crystal star sparkle sprite used for Imperial Jade corner sparkles & drifting banner motes.
+        /// </summary>
+        private static Sprite CreateCrystalStarSprite(int size)
+        {
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            var pixels = new Il2CppStructArray<Color32>(size * size);
+            float half = size * 0.5f;
+            float r = half - 1.5f;
+
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float nx = MathF.Abs((x + 0.5f) - half) / r;
+                    float ny = MathF.Abs((y + 0.5f) - half) / r;
+                    // Concave 4-point star (astroid curve: x^0.55 + y^0.55 <= 1)
+                    float starVal = MathF.Pow(nx, 0.56f) + MathF.Pow(ny, 0.56f);
+                    float starAlpha = Clamp01((1.0f - starVal) * 3.8f);
+                    float coreGlow = Clamp01(1f - MathF.Sqrt(nx * nx + ny * ny) * 1.45f);
+                    float a = Clamp01(MathF.Max(starAlpha, coreGlow * coreGlow * 0.72f));
                     pixels[y * size + x] = (Color32)new Color(1f, 1f, 1f, a);
                 }
             }

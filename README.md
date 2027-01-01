@@ -110,13 +110,13 @@ Replaces the generic placeholder **EndoFlame** preview on **Odyssey Synergy Modi
 
 ### 5. Affinity HUD TFT
 
-`AffinityHudTFT.dll` v1.1.2 replaces the plain text affinity banner in Investment Mode with a Teamfight Tactics style heads-up display on the left side of the screen.
+`AffinityHudTFT.dll` v1.2.0 replaces the plain text affinity banner in Investment Mode with a Teamfight Tactics style heads-up display on the left side of the screen.
 
 | Affinity list | Hover panel |
 | :---: | :---: |
 | ![Affinity HUD list](assets/affinity-hud-tft-list.png) | ![Affinity HUD hover panel](assets/affinity-hud-tft-hover.png) |
 
-* **Five tier badges.** Each affinity row shows a hexagon badge with a monochrome icon and a plant count box. The badge changes through inactive gray, bronze, silver, gold, and prismatic diamond as you reach higher thresholds. The highest threshold uses prismatic diamond.
+* **Six tier badges.** Each affinity row shows a hexagon badge with a dark monochrome icon and a plant count box. Standard thresholds progress through inactive gray, bronze, silver, gold, and prismatic diamond up to the vanilla maximum. Any expanded capstone threshold above the vanilla maximum ascends to Imperial Jade, which sorts above diamond and animates rotating internal crystal refraction with twinkling corner stars and drifting banner motes.
 * **Custom icons.** All 18 Investment Mode affinities and custom affinity 19 Overchargers from `InvestmentAffinityExpanded.dll` have dedicated monochrome icons packed inside the mod file. The list sorts active rows by tier and plant count, and each row highlights the current threshold in its progression strip.
 * **Hover panel.** Moving the cursor over a row opens a panel to the right. The panel shows the affinity name, the unlocked count over the maximum count, a summary line, every threshold effect from game data, and a grid of plant icons. Unlocked plants appear in full color with a green corner dot, and the panel dims locked plants. Clicking a row opens `TravelSynergyMenu`.
 * **Collapse and pages.** The top toggle button collapses the list into a single column of hexagons so the display stays clear of seed cards. When more affinities are active than fit on one page, bottom arrow buttons switch between pages.
@@ -135,7 +135,7 @@ Edit `[AffinityHudTFT]` in `UserData/MelonPreferences.cfg` after running the gam
 | `StartCollapsed` | `false` | This setting starts the display collapsed to a single hexagon column. |
 | `HideInactiveAffinities` | `false` | This setting hides affinities that have not reached their first threshold. |
 | `ShowZeroCountAffinities` | `false` | This setting includes affinities with zero unlocked plants in the list. |
-| `PrismaticAnimation` | `true` | This setting animates the color shift and sweep on prismatic diamond badges. |
+| `PrismaticAnimation` | `true` | This setting animates the color shift on diamond badges and the rotating crystal refraction and twinkling motes on Imperial Jade badges. |
 | `ShowPlantIconsInTooltip` | `true` | This setting shows the plant icon grid at the bottom of the hover panel. |
 | `MaxVisibleRows` | `10` | This setting limits how many affinity rows appear per page before pagination starts. |
 
@@ -143,9 +143,10 @@ Edit `[AffinityHudTFT]` in `UserData/MelonPreferences.cfg` after running the gam
 
 ### 6. Investment Affinity Expanded
 
-`InvestmentAffinityExpanded.dll` v1.0.0 assigns Investment Mode affinities to 35 Odyssey plants that PvZ Fusion v4.1 leaves unassigned. The mod also enforces SP Evolution unlock checks for SP plants and adds custom affinity 19 Overchargers.
+`InvestmentAffinityExpanded.dll` v1.1.0 assigns Investment Mode affinities to 35 Odyssey plants that PvZ Fusion v4.1 leaves unassigned, adds 1 expanded capstone milestone to 17 vanilla affinities, enforces SP Evolution unlock checks for SP plants, and adds custom affinity 19 Overchargers.
 
 * **Expanded affinity pool.** The mod registers 35 missing Odyssey plants into existing affinities 1 through 18. The four groups cover 6 SP variants, 7 sub-species, 8 Strong-Ultimate plants, and 14 Weak-Ultimate plants. Every added plant counts toward threshold progression and receives live affinity buffs during a match.
+* **Expanded capstone milestones.** Seventeen vanilla affinities (all except Magnetrons) gain 1 higher capstone threshold matched to their expanded plant pool. A dynamic pool guard hides any capstone whose threshold exceeds the registered pool when a plant group toggle is disabled. Cold Core threshold 3 adds a global 25 percent independent damage boost, 15 percent global damage reduction, and a 20 second Glacial Pulse that chills and damages all zombies.
 * **SP Evolution unlock rule.** All 10 SP plants in `TravelDictionary.SpPlants` require their SP Evolution unlock from `AdvBuff 7000` through `7004` before they contribute to an affinity. Buying regular Weak-Ultimate modifiers alone no longer counts locked SP plants.
 * **Custom affinity 19 Overchargers.** Five ability-driven Ultimate plants belong to Overchargers: `UltimateCactus`, `UltimateCattail`, `UltimateIceDoom`, `UltimateHelmetGatling`, and `UltimatePortalSniper`. Reaching thresholds 2, 3, and 5 grants a 35 percent, 65 percent, or 100 percent chance to trigger a second consecutive ability cast. The same thresholds add a 30 percent, 60 percent, or 100 percent ability damage bonus.
 * **Sequential execution.** Second casts run back to back instead of spawning simultaneous bullet waves. `UltimateHelmetGatling` doubles overdrive duration from 5 seconds to 10 seconds. `UltimateCactus` measures the first burst duration and stops the second burst after the same duration. `UltimateCattail` queues a second Heatbeam 0.15 seconds after `AnimLaserOver`. `UltimateIceDoom` queues a second portal or explosion wave after 0.35 seconds. `UltimatePortalSniper` queues a follow-up strike after 0.15 seconds on a live target.
@@ -162,8 +163,10 @@ Edit `[InvestmentAffinityExpanded]` in `UserData/MelonPreferences.cfg` after run
 | `EnableStrongUltimates` | `true` | This setting registers affinities for the 8 missing Strong-Ultimate plants. |
 | `EnableWeakUltimates` | `true` | This setting registers affinities for the 14 missing Weak-Ultimate plants. |
 | `EnableOverchargersAffinity` | `true` | This setting enables custom affinity 19 Overchargers. |
+| `EnableExpandedMilestones` | `true` | This setting adds 1 expanded Imperial Jade capstone milestone to 17 vanilla affinities (all except Magnetrons). |
 | `RequireSpUnlockForAffinity` | `true` | This setting blocks all 10 SP plants from contributing until their `AdvBuff 7000` through `7004` SP Evolution is unlocked. |
 | `DebugLogOverchargers` | `false` | This setting logs Overchargers Double Cast activations to the MelonLoader console. |
+| `DebugLogExpandedMilestones` | `false` | This setting logs expanded milestone top-ups and Cold Core Glacial Pulses to the MelonLoader console. |
 
 ---
 

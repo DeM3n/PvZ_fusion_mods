@@ -62,4 +62,14 @@ if exist "src\InvestmentAffinityExpanded\bin\Release\InvestmentAffinityExpanded.
     echo.
     echo [BUILD FAILED] Could not build InvestmentAffinityExpanded.dll
 )
+
+powershell -Command "$refs = Get-ChildItem 'C:\Program Files\dotnet\shared\Microsoft.NETCore.App\6.0.36\System*.dll' | Where-Object { $_.Name -notmatch 'Native' } | ForEach-Object { '/r:\"\"' + $_.FullName + '\"\"' }; $extra = @('/r:\"\"C:\Program Files\dotnet\shared\Microsoft.NETCore.App\6.0.36\netstandard.dll\"\"', '/r:\"\"C:\Program Files\dotnet\shared\Microsoft.NETCore.App\6.0.36\mscorlib.dll\"\"'); $lib = Get-ChildItem 'lib\*.dll' -Recurse | ForEach-Object { '/r:\"\"' + $_.FullName + '\"\"' }; New-Item -ItemType Directory -Path 'src\UltimatePortalSniperFix\bin\Release' -Force | Out-Null; $args = @('/noconfig', '/target:library', '/out:src\UltimatePortalSniperFix\bin\Release\UltimatePortalSniperFix.dll') + $refs + $extra + $lib + @('src\UltimatePortalSniperFix\UltimatePortalSniperFix.cs'); & 'dotnet' 'C:\Program Files\dotnet\sdk\9.0.309\Roslyn\bincore\csc.dll' $args"
+
+if exist "src\UltimatePortalSniperFix\bin\Release\UltimatePortalSniperFix.dll" (
+    echo.
+    echo [BUILD SUCCESSFUL] File built: src\UltimatePortalSniperFix\bin\Release\UltimatePortalSniperFix.dll
+) else (
+    echo.
+    echo [BUILD FAILED] Could not build UltimatePortalSniperFix.dll
+)
 pause

@@ -22,7 +22,13 @@ namespace AffinityHudTFT
             public Image ShimmerOverlay = null!;
             public RectTransform ShimmerRect = null!;
             public Image HexImage = null!;
+            public Image JadeRefraction = null!;
+            public RectTransform JadeRefractionRect = null!;
             public Image EmblemImage = null!;
+            public readonly Image[] JadeCornerStars = new Image[3];
+            public readonly RectTransform[] JadeCornerStarRects = new RectTransform[3];
+            public readonly Image[] JadeBannerMotes = new Image[5];
+            public readonly RectTransform[] JadeBannerMoteRects = new RectTransform[5];
             public GameObject CountPillObj = null!;
             public Image CountPillBg = null!;
             public TextMeshProUGUI CountText = null!;
@@ -72,6 +78,8 @@ namespace AffinityHudTFT
         private GameObject? _tooltipRoot;
         private RectTransform? _tooltipRect;
         private Image? _tooltipHex;
+        private Image? _tooltipJadeRefraction;
+        private RectTransform? _tooltipJadeRefractionRect;
         private Image? _tooltipEmblem;
         private TextMeshProUGUI? _tooltipTitle;
         private TextMeshProUGUI? _tooltipCount;
@@ -511,6 +519,28 @@ namespace AffinityHudTFT
             row.ShimmerOverlay.raycastTarget = false;
             shimmerObj.SetActive(false);
 
+            // 1b. Imperial Jade drifting crystal motes (inside BannerObj's RectMask2D)
+            for (int m = 0; m < row.JadeBannerMotes.Length; m++)
+            {
+                var moteObj = new GameObject($"JadeMote_{m}");
+                moteObj.transform.SetParent(row.BannerObj.transform, false);
+                var mr = moteObj.AddComponent<RectTransform>();
+                mr.anchorMin = new Vector2(0f, 0.5f);
+                mr.anchorMax = new Vector2(0f, 0.5f);
+                mr.pivot = new Vector2(0.5f, 0.5f);
+                float sz = (m % 2 == 0) ? 11f : 9f;
+                mr.sizeDelta = new Vector2(sz, sz);
+                var mi = moteObj.AddComponent<Image>();
+                mi.sprite = ProceduralSprites.CrystalStarSprite;
+                mi.color = (m % 2 == 0)
+                    ? new Color(0.655f, 0.953f, 0.816f, 0.85f)
+                    : new Color(0.996f, 0.941f, 0.541f, 0.80f);
+                mi.raycastTarget = false;
+                moteObj.SetActive(false);
+                row.JadeBannerMotes[m] = mi;
+                row.JadeBannerMoteRects[m] = mr;
+            }
+
             // 2. Count Pill (Expanded mode)
             row.CountPillObj = new GameObject("CountPill");
             row.CountPillObj.transform.SetParent(row.Root.transform, false);
@@ -575,6 +605,20 @@ namespace AffinityHudTFT
             row.HexImage.preserveAspect = true;
             row.HexImage.raycastTarget = true;
 
+            // Rotating glassy crystal refraction layer (renders OVER HexImage, UNDER dark engraved EmblemImage)
+            var refrObj = new GameObject("JadeRefraction");
+            refrObj.transform.SetParent(hexObj.transform, false);
+            row.JadeRefractionRect = refrObj.AddComponent<RectTransform>();
+            row.JadeRefractionRect.anchorMin = new Vector2(0.5f, 0.5f);
+            row.JadeRefractionRect.anchorMax = new Vector2(0.5f, 0.5f);
+            row.JadeRefractionRect.pivot = new Vector2(0.5f, 0.5f);
+            row.JadeRefractionRect.sizeDelta = new Vector2(54f, 54f);
+            row.JadeRefraction = refrObj.AddComponent<Image>();
+            row.JadeRefraction.sprite = ProceduralSprites.JadeRefractionSprite;
+            row.JadeRefraction.preserveAspect = true;
+            row.JadeRefraction.raycastTarget = false;
+            refrObj.SetActive(false);
+
             var emblemObj = new GameObject("Emblem");
             emblemObj.transform.SetParent(hexObj.transform, false);
             var embRect = emblemObj.AddComponent<RectTransform>();
@@ -586,6 +630,27 @@ namespace AffinityHudTFT
             row.EmblemImage = emblemObj.AddComponent<Image>();
             row.EmblemImage.preserveAspect = true;
             row.EmblemImage.raycastTarget = false;
+
+            // 3 alternating corner crystal sparkles on Imperial Jade hex
+            for (int k = 0; k < row.JadeCornerStars.Length; k++)
+            {
+                var starObj = new GameObject($"JadeStar_{k}");
+                starObj.transform.SetParent(hexObj.transform, false);
+                var sr = starObj.AddComponent<RectTransform>();
+                sr.anchorMin = new Vector2(0.5f, 0.5f);
+                sr.anchorMax = new Vector2(0.5f, 0.5f);
+                sr.pivot = new Vector2(0.5f, 0.5f);
+                sr.sizeDelta = new Vector2(13f, 13f);
+                var si = starObj.AddComponent<Image>();
+                si.sprite = ProceduralSprites.CrystalStarSprite;
+                si.color = (k % 2 == 0)
+                    ? new Color(0.925f, 0.992f, 0.961f, 0.95f)
+                    : new Color(0.996f, 0.941f, 0.541f, 0.92f);
+                si.raycastTarget = false;
+                starObj.SetActive(false);
+                row.JadeCornerStars[k] = si;
+                row.JadeCornerStarRects[k] = sr;
+            }
 
             return row;
         }
@@ -618,12 +683,22 @@ namespace AffinityHudTFT
 
                 bool isInactive = entry.VisualTier == AffinityVisualTier.Inactive;
                 bool isDiamond = entry.VisualTier == AffinityVisualTier.Diamond;
+                bool isImperialJade = entry.VisualTier == AffinityVisualTier.ImperialJade;
                 bool isHovered = i == _hoveredRowIndex;
+                bool animOn = AffinityHudMod.PrismaticAnimation;
 
                 var hexRect = row.HexImage.rectTransform;
-                hexRect.sizeDelta = _isCollapsed ? new Vector2(46f, 46f) : new Vector2(54f, 54f);
+                float hexDim = _isCollapsed ? 46f : 54f;
+                hexRect.sizeDelta = new Vector2(hexDim, hexDim);
                 hexRect.anchoredPosition = _isCollapsed ? new Vector2(24f, 0f) : new Vector2(26f, 0f);
+                row.JadeRefractionRect.sizeDelta = new Vector2(hexDim, hexDim);
                 row.EmblemImage.rectTransform.sizeDelta = _isCollapsed ? new Vector2(29f, 29f) : new Vector2(34f, 34f);
+
+                // Position 3 alternating corner sparkles at exact pointy-top hex vertices (top, bottom-right, bottom-left)
+                float starOrbitR = hexDim * 0.42f;
+                row.JadeCornerStarRects[0].anchoredPosition = new Vector2(0f, starOrbitR);
+                row.JadeCornerStarRects[1].anchoredPosition = new Vector2(starOrbitR * 0.866f, -starOrbitR * 0.5f);
+                row.JadeCornerStarRects[2].anchoredPosition = new Vector2(-starOrbitR * 0.866f, -starOrbitR * 0.5f);
 
                 // Pure hexagon only in collapsed mode — hide banner, count pill & text completely
                 row.BannerObj.SetActive(!_isCollapsed);
@@ -636,21 +711,36 @@ namespace AffinityHudTFT
                     ? new Vector3(1.08f, 1.08f, 1f)
                     : Vector3.one;
 
+                row.JadeRefraction.gameObject.SetActive(isImperialJade && animOn);
+                for (int k = 0; k < row.JadeCornerStars.Length; k++)
+                    row.JadeCornerStars[k].gameObject.SetActive(isImperialJade && animOn);
+
                 row.EmblemImage.sprite = ProceduralSprites.GetEmblemSprite((int)entry.Type);
                 row.EmblemImage.color = ProceduralSprites.GetEmblemTint(entry.VisualTier);
 
                 if (!_isCollapsed)
                 {
-                    row.BannerBg.sprite = isHovered
-                        ? ProceduralSprites.ObsidianBannerHoverSprite
-                        : ProceduralSprites.ObsidianBannerSprite;
+                    if (isImperialJade)
+                    {
+                        row.BannerBg.sprite = isHovered
+                            ? ProceduralSprites.JadeBannerHoverSprite
+                            : ProceduralSprites.JadeBannerSprite;
+                    }
+                    else
+                    {
+                        row.BannerBg.sprite = isHovered
+                            ? ProceduralSprites.ObsidianBannerHoverSprite
+                            : ProceduralSprites.ObsidianBannerSprite;
+                    }
                     row.BannerBg.color = isInactive ? new Color(1f, 1f, 1f, 0.72f) : Color.white;
 
                     row.TierRim.color = isInactive
                         ? Color.clear
                         : ProceduralSprites.GetTierBorderColor(entry.VisualTier);
 
-                    row.ShimmerOverlay.gameObject.SetActive(isDiamond && AffinityHudMod.PrismaticAnimation);
+                    row.ShimmerOverlay.gameObject.SetActive(isDiamond && animOn);
+                    for (int m = 0; m < row.JadeBannerMotes.Length; m++)
+                        row.JadeBannerMotes[m].gameObject.SetActive(isImperialJade && animOn);
 
                     row.CountPillBg.color = ProceduralSprites.GetTierCountBgColor(entry.VisualTier);
                     row.CountText.text = entry.ActiveCount.ToString();
@@ -659,7 +749,7 @@ namespace AffinityHudTFT
                     row.NameText.text = entry.DisplayName;
                     row.NameText.color = isInactive
                         ? new Color(0.75f, 0.80f, 0.86f, 0.85f)
-                        : Color.white;
+                        : (isImperialJade ? new Color(0.925f, 0.992f, 0.961f, 1f) : Color.white);
 
                     row.ThresholdsText.text = FormatThresholdsRichText(entry);
                 }
@@ -738,12 +828,13 @@ namespace AffinityHudTFT
             for (int i = 0; i < entry.Levels.Count; i++)
             {
                 int val = entry.Levels[i].Threshold;
+                bool isJadeStep = AffinityDataCollector.IsImperialJadeThreshold(entry.Type, val);
                 if (i == entry.ActiveLevelIndex)
-                    sb.Append("<b><color=#FFFFFF>").Append(val).Append("</color></b>");
+                    sb.Append(isJadeStep ? "<b><color=#6EE7B7>" : "<b><color=#FFFFFF>").Append(val).Append("</color></b>");
                 else if (i < entry.ActiveLevelIndex)
                     sb.Append("<color=#9FB0BF>").Append(val).Append("</color>");
                 else
-                    sb.Append("<color=#627280>").Append(val).Append("</color>");
+                    sb.Append(isJadeStep ? "<color=#3D8C72>" : "<color=#627280>").Append(val).Append("</color>");
 
                 if (i < entry.Levels.Count - 1)
                     sb.Append("<color=#4E5D6B> › </color>");
@@ -816,6 +907,18 @@ namespace AffinityHudTFT
             _tooltipHex = hexHolder.AddComponent<Image>();
             _tooltipHex.preserveAspect = true;
             _tooltipHex.raycastTarget = false;
+
+            var tipRefrObj = new GameObject("HeaderJadeRefraction");
+            tipRefrObj.transform.SetParent(hexHolder.transform, false);
+            _tooltipJadeRefractionRect = tipRefrObj.AddComponent<RectTransform>();
+            _tooltipJadeRefractionRect.anchorMin = new Vector2(0.5f, 0.5f);
+            _tooltipJadeRefractionRect.anchorMax = new Vector2(0.5f, 0.5f);
+            _tooltipJadeRefractionRect.sizeDelta = new Vector2(54f, 54f);
+            _tooltipJadeRefraction = tipRefrObj.AddComponent<Image>();
+            _tooltipJadeRefraction.sprite = ProceduralSprites.JadeRefractionSprite;
+            _tooltipJadeRefraction.preserveAspect = true;
+            _tooltipJadeRefraction.raycastTarget = false;
+            tipRefrObj.SetActive(false);
 
             var embObj = new GameObject("HeaderEmblem");
             embObj.transform.SetParent(hexHolder.transform, false);
@@ -932,8 +1035,14 @@ namespace AffinityHudTFT
 
         private void PopulateTooltip(AffinityEntry entry)
         {
+            bool isJade = entry.VisualTier == AffinityVisualTier.ImperialJade;
             if (_tooltipHex != null)
+            {
                 _tooltipHex.sprite = ProceduralSprites.GetHexSprite(entry.VisualTier);
+                _tooltipHex.color = Color.white;
+            }
+            if (_tooltipJadeRefraction != null)
+                _tooltipJadeRefraction.gameObject.SetActive(isJade && AffinityHudMod.PrismaticAnimation);
             if (_tooltipEmblem != null)
             {
                 _tooltipEmblem.sprite = ProceduralSprites.GetEmblemSprite((int)entry.Type);
@@ -960,7 +1069,7 @@ namespace AffinityHudTFT
                 {
                     var lv = entry.Levels[i];
                     bool isCurrent = i == entry.ActiveLevelIndex;
-                    var lvTier = AffinityDataCollector.MapLevelToVisualTier(i, entry.Levels.Count);
+                    var lvTier = AffinityDataCollector.MapLevelToVisualTier(entry.Type, i, entry.Levels);
 
                     var itemObj = new GameObject($"Tier_{lv.Threshold}");
                     itemObj.transform.SetParent(_tooltipTiersContainer, false);
@@ -1212,14 +1321,22 @@ namespace AffinityHudTFT
 
                 if (prev >= 0 && prev < _rows.Count && _rows[prev].BoundEntry != null)
                 {
-                    _rows[prev].BannerBg.sprite = ProceduralSprites.ObsidianBannerSprite;
+                    bool prevJade = _rows[prev].BoundEntry!.VisualTier == AffinityVisualTier.ImperialJade;
+                    _rows[prev].BannerBg.sprite = prevJade
+                        ? ProceduralSprites.JadeBannerSprite
+                        : ProceduralSprites.ObsidianBannerSprite;
                     _rows[prev].HexImage.rectTransform.localScale = Vector3.one;
                 }
 
                 if (newHover >= 0 && newHover < _rows.Count && _rows[newHover].BoundEntry != null)
                 {
                     if (!_isCollapsed)
-                        _rows[newHover].BannerBg.sprite = ProceduralSprites.ObsidianBannerHoverSprite;
+                    {
+                        bool hovJade = _rows[newHover].BoundEntry!.VisualTier == AffinityVisualTier.ImperialJade;
+                        _rows[newHover].BannerBg.sprite = hovJade
+                            ? ProceduralSprites.JadeBannerHoverSprite
+                            : ProceduralSprites.ObsidianBannerHoverSprite;
+                    }
                     else
                         _rows[newHover].HexImage.rectTransform.localScale = new Vector3(1.08f, 1.08f, 1f);
 
@@ -1246,6 +1363,16 @@ namespace AffinityHudTFT
             }
         }
 
+        // Deterministic drift parameters for Imperial Jade Animation #2 (Crystal Refraction & Twinkling Motes)
+        private static readonly (float BaseU, float YOffset, float Speed, float Phase)[] JadeMoteSpecs =
+        {
+            (0.05f,  11f, 0.14f, 0.2f),
+            (0.28f, -12f, 0.11f, 1.7f),
+            (0.51f,   7f, 0.16f, 3.1f),
+            (0.74f,  -9f, 0.12f, 4.5f),
+            (0.90f,   2f, 0.15f, 5.3f),
+        };
+
         private void UpdatePrismaticAnimations()
         {
             if (!AffinityHudMod.PrismaticAnimation) return;
@@ -1257,20 +1384,91 @@ namespace AffinityHudTFT
             float sweepCycle = (t * 0.45f) % 1.8f;
             float sweepX = Mathf.Lerp(-70f, ExpandedRowWidth + 50f, Mathf.Clamp01(sweepCycle));
 
+            // Imperial Jade Animation #2: Smooth internal crystal refraction rotation + gentle glassy tint
+            float jadeAngle = -t * 44f;
+            float jadeBreath = 0.5f + 0.5f * Mathf.Sin(t * 2.2f);
+            Color jadeHexTint = Color.Lerp(Color.white, new Color(0.86f, 1f, 0.94f, 1f), 0.45f * jadeBreath);
+            Color jadeRefrCol = new Color(1f, 1f, 1f, 0.72f + 0.26f * jadeBreath);
+
             for (int i = 0; i < _visibleEntries.Count && i < _rows.Count; i++)
             {
-                if (_visibleEntries[i].VisualTier != AffinityVisualTier.Diamond) continue;
+                var tier = _visibleEntries[i].VisualTier;
                 var row = _rows[i];
-                row.HexImage.color = prismTint;
-                if (!_isCollapsed && row.ShimmerOverlay.gameObject.activeSelf)
-                    row.ShimmerRect.anchoredPosition = new Vector2(sweepX, 0f);
+
+                if (tier == AffinityVisualTier.Diamond)
+                {
+                    row.HexImage.color = prismTint;
+                    if (!_isCollapsed && row.ShimmerOverlay.gameObject.activeSelf)
+                        row.ShimmerRect.anchoredPosition = new Vector2(sweepX, 0f);
+                }
+                else if (tier == AffinityVisualTier.ImperialJade)
+                {
+                    row.HexImage.color = jadeHexTint;
+
+                    if (row.JadeRefraction.gameObject.activeSelf)
+                    {
+                        row.JadeRefractionRect.localEulerAngles = new Vector3(0f, 0f, jadeAngle + i * 25f);
+                        row.JadeRefraction.color = jadeRefrCol;
+                    }
+
+                    // 3 twinkling crystal stars at alternating hex corners
+                    for (int k = 0; k < row.JadeCornerStars.Length; k++)
+                    {
+                        var star = row.JadeCornerStars[k];
+                        if (!star.gameObject.activeSelf) continue;
+                        float wave = 0.5f + 0.5f * Mathf.Sin(t * 2.8f + k * 2.1f + i * 0.7f);
+                        float tw = wave * wave;
+                        Color c = (k % 2 == 0)
+                            ? new Color(0.925f, 0.992f, 0.961f, 0.14f + 0.84f * tw)
+                            : new Color(0.996f, 0.941f, 0.541f, 0.14f + 0.82f * tw);
+                        star.color = c;
+                        float sc = 0.55f + 0.58f * tw;
+                        row.JadeCornerStarRects[k].localScale = new Vector3(sc, sc, 1f);
+                    }
+
+                    // 5 drifting crystal motes gliding smoothly across the HUD banner
+                    if (!_isCollapsed)
+                    {
+                        for (int m = 0; m < row.JadeBannerMotes.Length; m++)
+                        {
+                            var mote = row.JadeBannerMotes[m];
+                            if (!mote.gameObject.activeSelf) continue;
+                            var spec = JadeMoteSpecs[m];
+                            float u = (spec.BaseU + t * spec.Speed + i * 0.13f) % 1f;
+                            float mx = Mathf.Lerp(34f, ExpandedRowWidth - 28f, u);
+                            float my = spec.YOffset + Mathf.Sin(t * 2.0f + spec.Phase) * 3.8f;
+                            row.JadeBannerMoteRects[m].anchoredPosition = new Vector2(mx, my);
+
+                            float tw = 0.5f + 0.5f * Mathf.Sin(t * 3.2f + spec.Phase);
+                            float alpha = (0.20f + 0.72f * (tw * tw)) * Mathf.Sin(u * Mathf.PI);
+                            Color mc = (spec.Phase > 3f)
+                                ? new Color(0.996f, 0.941f, 0.541f, alpha)
+                                : new Color(0.655f, 0.953f, 0.816f, alpha);
+                            mote.color = mc;
+                            float msc = 0.65f + 0.45f * tw;
+                            row.JadeBannerMoteRects[m].localScale = new Vector3(msc, msc, 1f);
+                        }
+                    }
+                }
             }
 
             if (_tooltipRoot != null && _tooltipRoot.activeSelf && _tooltipHex != null &&
-                _hoveredRowIndex >= 0 && _hoveredRowIndex < _visibleEntries.Count &&
-                _visibleEntries[_hoveredRowIndex].VisualTier == AffinityVisualTier.Diamond)
+                _hoveredRowIndex >= 0 && _hoveredRowIndex < _visibleEntries.Count)
             {
-                _tooltipHex.color = prismTint;
+                var hovTier = _visibleEntries[_hoveredRowIndex].VisualTier;
+                if (hovTier == AffinityVisualTier.Diamond)
+                {
+                    _tooltipHex.color = prismTint;
+                }
+                else if (hovTier == AffinityVisualTier.ImperialJade)
+                {
+                    _tooltipHex.color = jadeHexTint;
+                    if (_tooltipJadeRefraction != null && _tooltipJadeRefraction.gameObject.activeSelf && _tooltipJadeRefractionRect != null)
+                    {
+                        _tooltipJadeRefractionRect.localEulerAngles = new Vector3(0f, 0f, jadeAngle);
+                        _tooltipJadeRefraction.color = jadeRefrCol;
+                    }
+                }
             }
         }
 

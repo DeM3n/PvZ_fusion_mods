@@ -242,10 +242,33 @@ public static class CheckCompat
         RequireMethod("InvestmentAffinityExpanded", "SuperSnowGatling", "SuperShoot");
         RequireProp("InvestmentAffinityExpanded", "SuperSnowGatling", "timer");
         RequireMethod("InvestmentAffinityExpanded", "PortalSniper", "OnPlantShoot");
+        RequireMethod("InvestmentAffinityExpanded", "PortalSniper", "Shoot1");
         RequireMethod("InvestmentAffinityExpanded", "PortalSniper", "AttackZombie");
+        RequireProp("InvestmentAffinityExpanded", "Plant", "attributeCount");
         RequireMethod("InvestmentAffinityExpanded", "Zombie", "TakeDamage");
+        RequireMethod("InvestmentAffinityExpanded", "Zombie", "SetCold");
+        RequireMethod("InvestmentAffinityExpanded", "Zombie", "AddfreezeLevel");
+        RequireProp("InvestmentAffinityExpanded", "Zombie", "TotalAllHealth");
         RequireProp("InvestmentAffinityExpanded", "Zombie", "beforeDying");
         RequireProp("InvestmentAffinityExpanded", "Zombie", "theStatus");
+        RequireMethod("InvestmentAffinityExpanded", "Plant", "TakeDamage");
+        RequireMethod("InvestmentAffinityExpanded", "TravelStore", "Start");
+        RequireProp("InvestmentAffinityExpanded", "TravelStore", "refreshCount");
+        RequireProp("InvestmentAffinityExpanded", "TravelData", "extraRefreshCount");
+        RequireProp("InvestmentAffinityExpanded", "TravelData", "pointsBonus");
+        RequireProp("InvestmentAffinityExpanded", "TravelData", "moreLuckyStrike");
+        RequireMethod("InvestmentAffinityExpanded", "TravelData", "AddDamage");
+        RequireMethod("InvestmentAffinityExpanded", "TravelData", "GetDamageMultiplier");
+        RequireProp("InvestmentAffinityExpanded", "Board", "maxSun");
+        RequireProp("InvestmentAffinityExpanded", "Board", "maxMoney");
+        RequireProp("InvestmentAffinityExpanded", "Board", "sunEfficiency");
+        RequireProp("InvestmentAffinityExpanded", "Board", "moneyEfficiency");
+        RequireProp("InvestmentAffinityExpanded", "Board", "bulletStrikeP");
+        RequireProp("InvestmentAffinityExpanded", "Board", "zombieArray");
+        RequireProp("InvestmentAffinityExpanded", "TravelMgr", "luckyStrike");
+        RequireProp("InvestmentAffinityExpanded", "TravelMgr", "damageAmplification");
+        RequireMethod("InvestmentAffinityExpanded", "ParticleManager", "SetParticle");
+        RequireProp("InvestmentAffinityExpanded", "ParticleManager", "Instance");
 
         string[] expandedPlants =
         {
@@ -263,8 +286,31 @@ public static class CheckCompat
         if (_broken == brokenBeforeExpanded)
             Console.WriteLine($"  [OK]     All {expandedPlants.Length} InvestmentAffinityExpanded PlantType enum entries present");
 
-        // 7. Silent Drift Checks (Enum Sizes / ID Blocks)
-        Console.WriteLine("\n[7] Silent Drift Checks (Enums & ID Blocks)");
+        // 7. UltimatePortalSniperFix
+        Console.WriteLine("\n[7] UltimatePortalSniperFix");
+        RequirePlantType("UltimatePortalSniperFix", "UltimatePortalSniper");
+        RequireMethod("UltimatePortalSniperFix", "PortalSniper", "OnPlantShoot");
+        RequireMethod("UltimatePortalSniperFix", "PortalSniper", "Shoot1");
+        RequireMethod("UltimatePortalSniperFix", "PortalSniper", "AttackZombie");
+        RequireMethod("UltimatePortalSniperFix", "SniperPea", "SearchZombie");
+        RequireMethod("UltimatePortalSniperFix", "SniperPea", "SearchUniqueZombie");
+        RequireProp("UltimatePortalSniperFix", "SniperPea", "attackCount");
+        RequireProp("UltimatePortalSniperFix", "Plant", "attributeCount");
+        RequireProp("UltimatePortalSniperFix", "Plant", "targetZombie");
+        RequireMethod("UltimatePortalSniperFix", "Zombie", "SetPortaled");
+        RequireMethod("UltimatePortalSniperFix", "Zombie", "TakeDamage");
+        RequireProp("UltimatePortalSniperFix", "Zombie", "theHealth");
+        RequireProp("UltimatePortalSniperFix", "Zombie", "theFirstArmorHealth");
+        RequireProp("UltimatePortalSniperFix", "Zombie", "theSecondArmorHealth");
+        RequireProp("UltimatePortalSniperFix", "Zombie", "theStatus");
+        RequireProp("UltimatePortalSniperFix", "Zombie", "beforeDying");
+        RequireMethod("UltimatePortalSniperFix", "Entity", "HasBuff");
+        RequireMethod("UltimatePortalSniperFix", "Entity", "RemoveBuff");
+        RequireProp("UltimatePortalSniperFix", "Board", "zombieArray");
+        RequireMethod("UltimatePortalSniperFix", "Lawnf", "TravelUltimate");
+
+        // 8. Silent Drift Checks (Enum Sizes / ID Blocks)
+        Console.WriteLine("\n[8] Silent Drift Checks (Enums & ID Blocks)");
         var ultiVals = GetEnumValues("UltiBuff");
         if (ultiVals.Count == 56)
             Console.WriteLine($"  [OK]     UltiBuff count = {ultiVals.Count} (28 Ultimate plants)");

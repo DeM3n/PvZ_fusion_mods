@@ -38,6 +38,35 @@ namespace AffinityHudTFT
         private static readonly Regex ShortStatPhraseRegex = new(@"^\s*([+\-]?\d+(?:\.\d+)?)\s*(%|％|s|sec|x|×)?\s+(.+?)\s*\.?\s*$", RegexOptions.Compiled);
         private static bool _loggedNameDiagnostics;
 
+        // Vanilla Game v4.1 max thresholds for SynergyType 1..18 (+ #19 Overchargers = 5).
+        // Any threshold strictly above the vanilla max ascends to ImperialJade (Tier 5),
+        // while vanilla thresholds preserve their exact original Bronze -> Silver -> Gold -> Diamond colors.
+        private static readonly Dictionary<int, int> VanillaMaxThresholds = new()
+        {
+            [1]  = 14, // Forest Protectors
+            [2]  = 11, // Fungal Colony
+            [3]  = 14, // River Raiders
+            [4]  = 15, // Tactician Squad
+            [5]  = 11, // Hilltop Defenders
+            [6]  = 1,  // Cold Core
+            [7]  = 7,  // Galaxy Guardians
+            [8]  = 11, // Trigger Happy
+            [9]  = 19, // Demolitionists
+            [10] = 12, // Magnetrons
+            [11] = 10, // Solar Consortium
+            [12] = 7,  // Bulwarks
+            [13] = 4,  // Precision Piercers
+            [14] = 3,  // Razorwires
+            [15] = 10, // Cryonicists
+            [16] = 5,  // Lingering Attackers
+            [17] = 9,  // Fireworkers
+            [18] = 4,  // Necromancers
+            [19] = 5,  // Overchargers (custom)
+        };
+
+        internal static bool IsImperialJadeThreshold(SynergyType type, int threshold)
+            => VanillaMaxThresholds.TryGetValue((int)type, out int vanillaMax) && threshold > vanillaMax;
+
         internal static void CacheName(SynergyType type, string? rawName)
         {
             if (type == SynergyType.None || string.IsNullOrWhiteSpace(rawName)) return;
@@ -263,7 +292,7 @@ namespace AffinityHudTFT
                         activeLevelIdx = i;
                 }
 
-                var visualTier = MapLevelToVisualTier(activeLevelIdx, levels.Count);
+                var visualTier = MapLevelToVisualTier(st, activeLevelIdx, levels);
 
                 var entry = new AffinityEntry
                 {
@@ -441,6 +470,30 @@ namespace AffinityHudTFT
                     entry.Levels[0].DisplayDescription = rest;
                 }
             }
+        }
+
+        internal static AffinityVisualTier MapLevelToVisualTier(SynergyType type, int levelIndex, List<AffinityTierInfo> levels)
+        {
+            if (levelIndex < 0 || levels == null || levels.Count == 0 || levelIndex >= levels.Count)
+                return AffinityVisualTier.Inactive;
+
+            if (VanillaMaxThresholds.TryGetValue((int)type, out int vanillaMax))
+            {
+                if (levels[levelIndex].Threshold > vanillaMax)
+                    return AffinityVisualTier.ImperialJade;
+
+                int vanillaCount = 0;
+                for (int i = 0; i < levels.Count; i++)
+                {
+                    if (levels[i].Threshold <= vanillaMax)
+                        vanillaCount++;
+                }
+
+                if (vanillaCount > 0)
+                    return MapLevelToVisualTier(levelIndex, vanillaCount);
+            }
+
+            return MapLevelToVisualTier(levelIndex, levels.Count);
         }
 
         internal static AffinityVisualTier MapLevelToVisualTier(int levelIndex, int totalLevels)

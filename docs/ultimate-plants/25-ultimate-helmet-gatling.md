@@ -60,11 +60,11 @@ namespace Il2Cpp
     // Toggleable Odyssey sub-species (Ultimate Time-Space Sniper / 究极超时空狙击射手, PlantType = 986) — shares Modifiers 50 & 51
     public class PortalSniper : SniperPea
     {
-        public virtual void Start();                     // Registers OnPlantShoot listener for sniper-formation combo triggers
+        public virtual void Start();                     // Registers GameEvent.OnPlantShoot listener for sniper-formation combo triggers
         public virtual void DieEventMustExecute(DieReason reason); // Unregisters global plant-shoot listener on death
-        public void OnPlantShoot(Object obj);            // Tracks every 8 shots from slow SniperPeas to trigger instant 6-hit volley
-        public virtual Bullet Shoot1();
-        public virtual void AttackZombie(Zombie zombie, int damage, DamageType theDamageType); // 900 dmg + 4s temporal teleport + headshot logic
+        public void OnPlantShoot(Object obj);            // Increments inherited Plant.attributeCount (0..7 -> 0) on other non-PortalSniper slow SniperPea shots and queues firing animation (~0.233s later)
+        public virtual Bullet Shoot1();                  // Fires normal shot or up-to-6-hit combo loop (each hit increments SniperPea.attackCount; breaks early without retargeting if target dies/null)
+        public virtual void AttackZombie(Zombie zombie, int damage, DamageType theDamageType); // 900 dmg (1,000,000 MaxDamage on every 6th attackCount headshot) + 4s temporal teleport
     }
 
     // Paired aerial drone class referenced by SuperSnowGatling.followed (PlantType = 1471)
@@ -122,14 +122,18 @@ namespace Il2Cpp
      * **Sniper Line (`UltimatePortalSniper` / `PortalSniper` & lock-on SniperPeas):** Reduces the shot count required to trigger a headshot by **`-3`**.
 4. **Toggleable Sub-Species (`UltimatePortalSniper` / `PortalSniper` — *Ultimate Time-Space Sniper* / `究极超时空狙击射手`):**
    * Switched from `UltimateHelmetGatling` via **Time-Space Shard** (`超时空碎片`) and **Football Helmet** (`橄榄帽`), with enum ID `PlantType.UltimatePortalSniper = 986` mapped to runtime class `Il2Cpp.PortalSniper : SniperPea` (inheriting from `SniperPea` rather than `SuperGatling`, while sharing Modifiers `50` and `51` via `MixData.BaseOfUltimatePlants`).
-   * Deals **900 damage every 3s** with a **4-second temporal teleport/stasis** effect in `AttackZombie(...)`, and listens via `Start()` / `OnPlantShoot(Object)` (cleaned up in `DieEventMustExecute`) so that every **8 shots** fired by other slow SniperPeas on the lawn triggers an immediate coordinated strike dealing **6 damage instances**.
+   * Base stats: **`300` HP**, **`900` damage every `3s`** (`DamageType.Shieldless`) with a **4-second temporal teleport/stasis** effect in `AttackZombie(...)`, and standard `SniperPea` headshots every **`6` shots** (`SniperPea.attackCount % 6 == 0`, reduced to `3` with `UltiBuff.51`) dealing **`1,000,000` `DamageType.MaxDamage`**.
+   * **Verified 8-Shot Coordinated 6-Hit Mechanics (`Start` / `OnPlantShoot` / `Shoot1`):**
+     * Registers on `GameEvent.OnPlantShoot` in `Start()` (unregistered in `DieEventMustExecute`) and tracks shots in inherited **`Plant.attributeCount`** (`0` $\rightarrow$ `7` $\rightarrow$ `0`).
+     * **Strict slow-SniperPea filter:** Only increments `attributeCount` when **other non-`PortalSniper` slow `SniperPea` subclasses** shoot (`SniperPea`, `FireSniper`, `GarlicSniper`, `SniperChomper`, `StarSniper`, `SniperScaredy`). Both self-shots and shots from **other `PortalSniper` instances** are ignored (`attributeCount` unchanged), as are non-`SniperPea` fast/special snipers (`DoomSniper` `0.3s`, `SniperCattail` `1.5s`, `UltimateSniperGatling`, `UltimateBigSniper`, `SniperPuff`).
+     * **Deferred execution & early-break caveat:** When the 8th qualifying shot wraps `attributeCount` from `7` $\rightarrow$ `0`, `OnPlantShoot` does **not** call `AttackZombie` synchronously — it triggers the firing animation, and **`PortalSniper.Shoot1()` executes ~`0.233s` later** running the up-to-6-hit `AttackZombie` loop. Each landed hit increments `SniperPea.attackCount` (`+1` toward headshot), but vanilla `Shoot1()` **does not retarget**: if `targetZombie` dies or becomes `null` during the `0.233s` windup or mid-volley, the remaining hits of the 6-hit combo are dropped.
 5. **Non-Sub-Species Gatling Distinctions:**
    * `UltimateDoomGatling` (`PlantType = 971`, `Shooter` base) is a separate Weak Ultimate plant (*Doom Gatling*) with its own dedicated modifiers (`枕戈待旦` / `核能威慑`), unrelated to `UltiBuff.50`/`51`.
    * `UltimateSniperGatling` (`PlantType = 309`, `Shooter` base, with `LimDamage` and `wallnutSprite`) and `UltimateMinigun` (`PlantType = 301`, `Shooter` base, with `damageMultiplier`) are separate Abyss/SP-series shooters rather than sub-species of `UltimateHelmetGatling`.
 6. **Harmony Modding Hook Tips:**
    * **Overdrive Trigger Rate, Duration & Spread:** Patch `SuperSnowGatling.Shoot1()` to adjust the `2%` / `6%` proc threshold, `SuperSnowGatling.SuperShoot(float timer)` to modify storm duration or full-HP heal, and `SuperSnowGatling.SuperShoot(float angle, float speed, float x, float y, BulletMoveWay mw, int dmg)` to alter storm bullet angle spread, speed, or damage. Filter `if (__instance.thePlantType == PlantType.UltimateHelmetGatling)` so changes do not unintentionally hit all `SuperSnowGatling` subclasses (`SuperGatling`, `SuperGatlingPeaMine`, `SuperGatlingPumpkin`, etc.).
    * **Invulnerability & Projectile Effects:** Hook `SuperSnowGatling.TakeDamage(...)` / `Crashed(...)` to alter storm invincibility, `UltimateHelmetGatling.GetBulletType()` to swap ammo types, or `Bullet_helmetPea_black.HitZombie(Zombie)` / `Bullet_helmetPea_black_big.OnDeath()` to tune knockback, armor shred, fear, or giant-shell shrapnel.
-   * **Sub-Species Parity:** Because `UltimatePortalSniper` (`986`) uses runtime class `Il2Cpp.PortalSniper : SniperPea` instead of inheriting from `UltimateHelmetGatling`, mods targeting the full Index `25` archetype must separately patch `PortalSniper.OnPlantShoot(Object)` and `PortalSniper.AttackZombie(...)` (checking `plant.thePlantType == PlantType.UltimatePortalSniper`).
+   * **Sub-Species Parity & Combo Hooking:** Because `UltimatePortalSniper` (`986`) uses runtime class `Il2Cpp.PortalSniper : SniperPea` instead of inheriting from `UltimateHelmetGatling`, mods targeting the full Index `25` archetype must separately patch `PortalSniper` (checking `plant.thePlantType == PlantType.UltimatePortalSniper`). Note that `OnPlantShoot(Object)` only increments `attributeCount` (`7` $\rightarrow$ `0`) and triggers the shoot animation; the actual 6-hit `AttackZombie` loop executes ~`0.233s` later inside `PortalSniper.Shoot1()`. To detect or retarget 6-hit combos reliably, track the `attributeCount` `7` $\rightarrow$ `0` wrap in `OnPlantShoot` and consume it in `PortalSniper.Shoot1()` rather than assuming `AttackZombie` runs synchronously inside `OnPlantShoot`.
 
 ---
 

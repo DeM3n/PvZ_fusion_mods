@@ -85,12 +85,15 @@ namespace InvestmentAffinityExpanded
         private static readonly Dictionary<IntPtr, float> _echoExpireAt = new();
         private static readonly Dictionary<IntPtr, float> _cactusBurstStart = new();
         private static readonly Dictionary<IntPtr, uint> _cactusEchoToken = new();
+        private static readonly Dictionary<IntPtr, (int Count, float ExpireAt)> _portalSniperArmedCombos = new();
         private static uint _nextEchoToken;
         private static readonly List<DelayedAction> _delayedQueue = new();
 
         private static int _cattailLaserDepth;
         private static int _iceDoomAbilityDepth;
         private static int _portalSniperComboDepth;
+        private static bool _portalSniperComboEchoRolled;
+        private static int _portalSniperComboEchoScheduled;
         private static PropertyInfo? _zombieColProp;
         private static bool _zombieColPropResolved;
 
@@ -103,10 +106,13 @@ namespace InvestmentAffinityExpanded
             _echoExpireAt.Clear();
             _cactusBurstStart.Clear();
             _cactusEchoToken.Clear();
+            _portalSniperArmedCombos.Clear();
             _delayedQueue.Clear();
             _cattailLaserDepth = 0;
             _iceDoomAbilityDepth = 0;
             _portalSniperComboDepth = 0;
+            _portalSniperComboEchoRolled = false;
+            _portalSniperComboEchoScheduled = 0;
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
@@ -513,11 +519,87 @@ namespace InvestmentAffinityExpanded
         // =========================================================================
         // 5. UltimatePortalSniper (986): Headshot / 6-hit combo echo + DMG boost
         // =========================================================================
+        // Runtime flow verified via PortalSniperProbe:
+        //   OnPlantShoot increments attributeCount (0..7) on other slow SniperPea shots.
+        //   On the 8th shot, attributeCount wraps 7 -> 0 and triggers the firing animation;
+        //   ~0.233s later, PortalSniper.Shoot1() runs the up-to-6-hit AttackZombie loop.
 
-        internal static void EnterPortalSniperCombo() => _portalSniperComboDepth++;
-        internal static void ExitPortalSniperCombo()
+        internal static void OnPortalSniperPlantShootPrefix(PortalSniper sniper, out int beforeAttrCount)
         {
-            if (_portalSniperComboDepth > 0) _portalSniperComboDepth--;
+            beforeAttrCount = -1;
+            if (!InvestmentAffinityExpandedMod.IsValid(sniper) || sniper.thePlantType != PlantType.UltimatePortalSniper)
+                return;
+
+            beforeAttrCount = sniper.attributeCount;
+        }
+
+        internal static void OnPortalSniperPlantShootPostfix(PortalSniper sniper, int beforeAttrCount)
+        {
+            if (beforeAttrCount <= 0 || !InvestmentAffinityExpandedMod.IsValid(sniper) || sniper.thePlantType != PlantType.UltimatePortalSniper)
+                return;
+
+            if (sniper.attributeCount == 0)
+            {
+                IntPtr ptr = sniper.Pointer;
+                float now = Time.time;
+                int count = 0;
+                if (_portalSniperArmedCombos.TryGetValue(ptr, out var existing) && now <= existing.ExpireAt)
+                    count = existing.Count;
+
+                _portalSniperArmedCombos[ptr] = (count + 1, now + 2.0f);
+            }
+        }
+
+        internal static void OnPortalSniperShoot1Prefix(PortalSniper sniper, out bool isComboShoot)
+        {
+            isComboShoot = false;
+            if (!InvestmentAffinityExpandedMod.IsValid(sniper) || sniper.thePlantType != PlantType.UltimatePortalSniper)
+                return;
+
+            IntPtr ptr = sniper.Pointer;
+            if (!_portalSniperArmedCombos.TryGetValue(ptr, out var armed))
+                return;
+
+            if (Time.time > armed.ExpireAt || armed.Count <= 0)
+            {
+                _portalSniperArmedCombos.Remove(ptr);
+                return;
+            }
+
+            if (armed.Count <= 1)
+                _portalSniperArmedCombos.Remove(ptr);
+            else
+                _portalSniperArmedCombos[ptr] = (armed.Count - 1, armed.ExpireAt);
+
+            isComboShoot = true;
+            _portalSniperComboDepth++;
+            if (_portalSniperComboDepth == 1)
+            {
+                _portalSniperComboEchoScheduled = 0;
+                _portalSniperComboEchoRolled = !IsInEcho(ptr)
+                    && TryGetActiveBonuses(out float chance, out _)
+                    && RollDoubleCast(chance);
+            }
+        }
+
+        internal static void OnPortalSniperShoot1Finalizer(bool isComboShoot)
+        {
+            if (!isComboShoot)
+                return;
+
+            if (_portalSniperComboDepth == 1 && _portalSniperComboEchoRolled && _portalSniperComboEchoScheduled > 0)
+            {
+                LogProc("UltimatePortalSniper", $"Double Cast triggered (6-hit combo) -> {_portalSniperComboEchoScheduled} echo strike(s) in 0.15s");
+            }
+
+            if (_portalSniperComboDepth > 0)
+                _portalSniperComboDepth--;
+
+            if (_portalSniperComboDepth == 0)
+            {
+                _portalSniperComboEchoRolled = false;
+                _portalSniperComboEchoScheduled = 0;
+            }
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
@@ -527,7 +609,11 @@ namespace InvestmentAffinityExpanded
             if (!InvestmentAffinityExpandedMod.IsValid(sniper) || sniper.thePlantType != PlantType.UltimatePortalSniper)
                 return;
 
-            // Ability hit = inside OnPlantShoot 6-hit coordinated volley OR headshot (damage > base attackDamage)
+            // Echo strikes already carry the boosted finalDamage from the original hit
+            if (IsInEcho(sniper.Pointer))
+                return;
+
+            // Ability hit = inside armed 6-hit combo Shoot1 OR headshot (damage > base attackDamage)
             isAbilityHit = _portalSniperComboDepth > 0 || (sniper.attackDamage > 0 && damage > sniper.attackDamage);
             if (!isAbilityHit || damage <= 0)
                 return;
@@ -548,10 +634,27 @@ namespace InvestmentAffinityExpanded
             if (IsInEcho(ptr))
                 return;
 
-            if (TryGetActiveBonuses(out float chance, out _) && RollDoubleCast(chance))
+            bool shouldEcho;
+            if (_portalSniperComboDepth > 0)
             {
-                string src = _portalSniperComboDepth > 0 ? "6-hit combo" : "headshot";
-                LogProc("UltimatePortalSniper", $"Double Cast triggered ({src}) -> 2nd strike ({finalDamage} DMG) in 0.15s");
+                shouldEcho = _portalSniperComboEchoRolled;
+            }
+            else
+            {
+                shouldEcho = TryGetActiveBonuses(out float chance, out _) && RollDoubleCast(chance);
+            }
+
+            if (shouldEcho)
+            {
+                if (_portalSniperComboDepth > 0)
+                {
+                    _portalSniperComboEchoScheduled++;
+                }
+                else
+                {
+                    LogProc("UltimatePortalSniper", $"Double Cast triggered (headshot) -> 2nd strike ({finalDamage} DMG) in 0.15s");
+                }
+
                 _delayedQueue.Add(new DelayedAction
                 {
                     ExecuteAt = Time.time + 0.15f,
